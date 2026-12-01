@@ -22436,7 +22436,7 @@ function pismaDatum_(v) {
   if (v instanceof Date) { return v; }
   var t = String(v || '').trim();
   if (!t) { return null; }
-  var m = /^(\d{2})\.(\d{2})\.(\d{4})\.?\s*(\d{2}):(\d{2})/.exec(t);
+  var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?\s*(\d{1,2})\s*(?::|h)\s*(\d{2})/.exec(t); // v503: i „30.10.2026 20h 25 minuta 54 sekunde”
   if (m) { return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]); }
   var d = new Date(t);
   return isNaN(d.getTime()) ? null : d;
