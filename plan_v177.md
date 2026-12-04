@@ -162,3 +162,4 @@
 - v503: Apps Script — Pobjednički mjeseci (Battleships): „0 novih klijenata” jer se datum otvaranja klijenta upisan kao „30.10.2026 20h 25 minuta 54 sekunde” nije prepoznavao; pismaDatum_ sad prihvaća i oblik „HHh MM”. Admin samo verzija.
 - v504: Admin — glavna tražilica nalazi i cjenike klijenata (naziv, OIB, mjesto; upit smije početi s „cjenik”): klik na „💶 … Cjenik → kalkulator” otvara karticu Cjenici i odmah učitava cjenik u kalkulator. Cjenici se učitaju pri prvom kliku u tražilicu. Bez promjene .gs.
 - v505: Admin — tražilica: cjenici se učitavaju i pri tipkanju (ne samo pri kliku u polje), prikazuje „Učitavam cjenike…” i poruku ako učitavanje ne uspije. Bez promjene .gs.
+- v506: Admin — Imenik: klik na kontakt iz glavne tražilice više ne daje prazan popis (pretraga imenika sad nalazi i upit koji ide preko više polja, npr. ime + tvrtka). Bez promjene .gs.
