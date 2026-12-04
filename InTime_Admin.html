@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v504';
+  var PANTHER_VERZIJA_ = 'v505';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -33099,24 +33099,27 @@
       var q = inp.value;
       if (q.trim().length < 2) { zatvori(); return; }
       rez = kpPretrazi_(q); fokus = -1; box.hidden = false;
-      if (!rez.length) { box.innerHTML = '<div class="kp-rez-prazno">Ništa nije pronađeno za „' + esc(q) + '“.</div>'; return; }
+      var cjInfo = cjTrazim ? '<div class="kp-rez-prazno">💶 Učitavam cjenike…</div>' : (cjGreska ? '<div class="kp-rez-prazno">💶 ' + esc(cjGreska) + '</div>' : '');
+      if (!rez.length) { box.innerHTML = cjInfo || '<div class="kp-rez-prazno">Ništa nije pronađeno za „' + esc(q) + '“.</div>'; return; }
       box.innerHTML = rez.slice(0, 12).map(function(r, i) {
         return '<div class="kp-rez-red" data-i="' + i + '"><div><div class="kp-rez-naziv">' + esc(r.naziv) + '</div><div class="kp-rez-meta">' + esc(r.meta) + '</div></div><span class="kp-rez-gdje" style="background:' + r.boja + ';">' + esc(r.gdje) + '</span></div>';
-      }).join('') + (rez.length > 12 ? '<div class="kp-rez-prazno">… i još ' + (rez.length - 12) + ' — dopuni upit za točniji rezultat.</div>' : '');
+      }).join('') + cjInfo + (rez.length > 12 ? '<div class="kp-rez-prazno">… i još ' + (rez.length - 12) + ' — dopuni upit za točniji rezultat.</div>' : '');
       Array.prototype.forEach.call(box.querySelectorAll('.kp-rez-red'), function(el) { el.addEventListener('click', function() { idi(rez[parseInt(el.getAttribute('data-i'), 10)]); }); });
     };
-    var t = null, cjTrazim = false;
-    inp.addEventListener('focus', function() {
+    var t = null, cjTrazim = false, cjGreska = '';
+    // v505: cjenici se učitavaju i pri tipkanju (ne samo pri kliku u polje), a tražilica pokazuje da ih učitava / zašto nije uspjelo
+    var cjUcitaj = function() {
       if (cjeniciUcitano_ || cjTrazim || !adminToken) { return; }
-      cjTrazim = true;
+      cjTrazim = true; cjGreska = '';
       otvPoziv_('adminCjeniciLista', {}).then(function(res) {
-        cjTrazim = false; if (!res || res.status !== 'ok') { return; }
-        cjeniciPodaci_ = res.cjenici || []; cjeniciUcitano_ = true;
-        var tc = document.getElementById('tab-count-cjenici'); if (tc) { tc.textContent = '(' + cjeniciPodaci_.length + ')'; }
-        if (document.activeElement === inp && inp.value.trim().length >= 2) { crtaj(); }
-      }).catch(function() { cjTrazim = false; });
-    });
-    inp.addEventListener('input', function() { clearTimeout(t); t = setTimeout(crtaj, 120); });
+        cjTrazim = false;
+        if (!res || res.status !== 'ok') { cjGreska = (res && res.message) || 'Cjenike nije moguće učitati.'; }
+        else { cjeniciPodaci_ = res.cjenici || []; cjeniciUcitano_ = true; var tc = document.getElementById('tab-count-cjenici'); if (tc) { tc.textContent = '(' + cjeniciPodaci_.length + ')'; } }
+        if (inp.value.trim().length >= 2) { crtaj(); }
+      }).catch(function(e) { cjTrazim = false; cjGreska = 'Cjenike nije moguće učitati — pokušaj ponovno.'; if (inp.value.trim().length >= 2) { crtaj(); } });
+    };
+    inp.addEventListener('focus', cjUcitaj);
+    inp.addEventListener('input', function() { cjUcitaj(); clearTimeout(t); t = setTimeout(crtaj, 120); });
     inp.addEventListener('keydown', function(ev) {
       var redovi = box.querySelectorAll('.kp-rez-red');
       if (ev.key === 'Escape') { zatvori(); inp.blur(); return; }
