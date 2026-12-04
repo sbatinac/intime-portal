@@ -3092,7 +3092,7 @@
     </header>
 
     <div class="kp-trazi-wrap">
-      <div class="kp-trazi"><span>🔎</span><input type="search" id="kp-trazi" placeholder="Traži klijenta, OIB, firmu, mail…" autocomplete="off"><kbd>/</kbd></div>
+      <div class="kp-trazi"><span>🔎</span><input type="search" id="kp-trazi" placeholder="Traži klijenta, OIB, firmu, mail, cjenik…" autocomplete="off"><kbd>/</kbd></div>
       <div id="kp-trazi-rez" class="kp-trazi-rez" hidden></div>
     </div>
     <div id="adm-cilj" class="adm-cilj" hidden></div>
@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v503';
+  var PANTHER_VERZIJA_ = 'v504';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -17323,6 +17323,7 @@
   // Cijene u pretrazi su OSNOVNI cjenik (tablica težina × zona, pravilo kao u kalkulatoru: najmanja kategorija čija je granica ≥ težine); bez dodataka (gorivo, sezonski, nestandardna…).
   var cjeniciPodaci_ = [];      // zadnje učitano s poslužitelja
   var cjeniciUcitano_ = false;
+  var cjeniciCekaOtvori_ = null; // v504: cjenik odabran u glavnoj tražilici — otvara se u kalkulatoru čim se kartica Cjenici iscrta
   var cjeniciStanje_ = { q: '', sort: 'cijena', uvjeti: [{ kg: '', zona: '', op: 'manje', iznos: '' }] };
   function cjNum_(v) { var t = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.'); if (t === '') { return null; } var n = Number(t); return isFinite(n) ? n : null; }
   function cjEur_(n) { return n.toLocaleString('hr-HR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
@@ -18078,6 +18079,7 @@
           '<div class="cj-akcije"><button type="button" class="cj-gumb da cj-otvori">🧮 Otvori u kalkulatoru</button><button type="button" class="cj-gumb cj-tab-gumb">📋 Prikaži cjenik</button><button type="button" class="cj-gumb cj-izvorni" title="Excel u istom obliku kao „Cjenik Hrvatska“ — može se opet učitati u kalkulator">📄 Izvezi cjenik (izvorni oblik)</button></div>' +
           '<div class="cj-tablica"><div class="cj-ot"><div>' + tab + '</div><div>' + cjDodTablica_(cjDodSingle_(c), true) + '</div></div></div>';
         red.querySelector('.cj-otvori').addEventListener('click', function() { cjenikKlijentaUKalkulator_(c, kalkWrap, kalkStatus); });
+        if (cjeniciCekaOtvori_ && (cjeniciCekaOtvori_ === c || (c.oib && cjeniciCekaOtvori_.oib === c.oib && cjeniciCekaOtvori_.naziv === c.naziv))) { cjeniciCekaOtvori_ = null; setTimeout(function() { cjenikKlijentaUKalkulator_(c, kalkWrap, kalkStatus); }, 0); }
         red.querySelector('.cj-izvorni').addEventListener('click', function() {
           var ime = xlsxPreuzmi_(cjIzvorniXlsx_(c), String((c.naziv || 'Klijent') + ' - Cjenik Hrvatska').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), true);
           info.textContent = '✓ Izvezen cjenik u izvornom obliku — datoteka ' + ime + '.';
@@ -33059,6 +33061,14 @@
     q = String(q || '').trim().toLowerCase();
     if (q.length < 2) { return []; }
     var rez = [];
+    // v504: cjenici klijenata — klik otvara cjenik u kalkulatoru (upit smije početi riječju „cjenik”)
+    var qc = q.replace(/^cjeni[a-zčć]*\s*/, '');
+    if (cjeniciUcitano_ && (qc.length >= 2 || qc !== q)) {
+      cjeniciPodaci_.forEach(function(c) {
+        if (qc && [c.naziv, c.oib, c.mjesto, c.sifra, c.nazivDatoteke].join(' | ').toLowerCase().indexOf(qc) === -1) { return; }
+        rez.push({ naziv: '💶 ' + (c.naziv || '(bez naziva)'), meta: [c.oib, c.mjesto, c.datum ? 'cjenik od ' + c.datum : ''].filter(Boolean).join(' · '), gdje: 'Cjenik → kalkulator', tab: 'Cjenici', boja: '#b8860b', cjenik: c });
+      });
+    }
     (allEntries || []).forEach(function(e) {
       var naziv = fieldVal(e, 'Naziv tvrtke') || fieldVal(e, 'Naziv poslovnog subjekta');
       var oib = fieldVal(e, 'OIB') || fieldVal(e, 'OIB poslovnog subjekta');
@@ -33081,6 +33091,7 @@
     var zatvori = function() { box.hidden = true; fokus = -1; };
     var idi = function(r) {
       zatvori(); inp.value = '';
+      if (r.cjenik) { cjeniciStanje_.q = r.cjenik.oib || r.cjenik.naziv || ''; cjeniciStanje_.uvjeti = [{ kg: '', zona: '', op: 'manje', iznos: '' }]; cjeniciStanje_.f = cjF0_(); cjeniciCekaOtvori_ = r.cjenik; kpIdiNaKarticu_('Cjenici'); return; }
       if (searchFilterState[r.tab]) { searchFilterState[r.tab].q = r.trazi || ''; }
       kpIdiNaKarticu_(r.tab);
     };
@@ -33094,7 +33105,17 @@
       }).join('') + (rez.length > 12 ? '<div class="kp-rez-prazno">… i još ' + (rez.length - 12) + ' — dopuni upit za točniji rezultat.</div>' : '');
       Array.prototype.forEach.call(box.querySelectorAll('.kp-rez-red'), function(el) { el.addEventListener('click', function() { idi(rez[parseInt(el.getAttribute('data-i'), 10)]); }); });
     };
-    var t = null;
+    var t = null, cjTrazim = false;
+    inp.addEventListener('focus', function() {
+      if (cjeniciUcitano_ || cjTrazim || !adminToken) { return; }
+      cjTrazim = true;
+      otvPoziv_('adminCjeniciLista', {}).then(function(res) {
+        cjTrazim = false; if (!res || res.status !== 'ok') { return; }
+        cjeniciPodaci_ = res.cjenici || []; cjeniciUcitano_ = true;
+        var tc = document.getElementById('tab-count-cjenici'); if (tc) { tc.textContent = '(' + cjeniciPodaci_.length + ')'; }
+        if (document.activeElement === inp && inp.value.trim().length >= 2) { crtaj(); }
+      }).catch(function() { cjTrazim = false; });
+    });
     inp.addEventListener('input', function() { clearTimeout(t); t = setTimeout(crtaj, 120); });
     inp.addEventListener('keydown', function(ev) {
       var redovi = box.querySelectorAll('.kp-rez-red');
