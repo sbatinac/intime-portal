@@ -2840,6 +2840,7 @@ function potvrdiPonuduOsnovno_(token, oib, imeOsobe, funkcijaOsobe, ipAdresa, oc
     // Isto — mail obavijest Saši ne smije srušiti samu potvrdu.
   }
 
+  try { puniNakonPrihvata_(rowIndex); } catch (ePuni_) { /* v507: puni upitnik je dodatak — ne smije srušiti prihvat */ }
   return { status: 'ok', datumPotvrde: Utilities.formatDate(sada, Session.getScriptTimeZone(), 'dd.MM.yyyy. HH:mm') };
 }
 
@@ -8337,6 +8338,8 @@ function doPost(e) {
       result = adminPonistiPonudu(data.token, data.rowIndex);
     } else if (data.action === 'adminVratiIzArhive') {
       result = adminVratiIzArhive(data.token, data.rowIndex, data.kamo);   // v501
+    } else if (data.action === 'adminPuniUpitnik') {
+      result = adminPuniUpitnik(data.token, data.rowIndex, data.akcija, data);   // v507
     } else if (data.action === 'adminOdustaniOdKlijenta') {
       result = adminOdustaniOdKlijenta(data.token, data.rowIndex);
     } else if (data.action === 'adminPrebaciUArhivu') {
@@ -9141,7 +9144,7 @@ function doPost(e) {
     } else if (data.action === 'adminOdbijUImeKlijenta') {
       result = adminOdbijUImeKlijenta(data.token, data.rowIndex, data.imeOsobe, data.funkcijaOsobe, data.razlog);
     } else if (data.action === 'adminPrihvatiUImeKlijenta') {
-      result = adminPrihvatiUImeKlijenta(data.token, data.rowIndex, data.imeOsobe, data.funkcijaOsobe);
+      result = adminPrihvatiUImeKlijenta(data.token, data.rowIndex, data.imeOsobe, data.funkcijaOsobe, data.bezPunogUpitnika === true);
     } else if (data.action === 'otvPonudeKratkiUpitnik') {
       result = otvPonudeKratkiUpitnik(data.token, data.rowIndex, data.kopijaSebi, data.samoLink);
     } else if (data.action === 'otvPonudePodsjetnik') {
@@ -9165,7 +9168,9 @@ function doPost(e) {
       // upitnik se upisuje u njezin arhivirani redak koji se vraća u Zainteresirane. Ručni unos (brzi_token) ide kao dosad.
       var arhRed_ = null;
       if (!data.brzi_token) { try { arhRed_ = arhivaRedPoOib_(oibNorm_(data.oib)); } catch (eArh_) { arhRed_ = null; } }
+      var krPismo_ = (data.kratki_upitnik_pismo === 'Da');   // v507: kratki upitnik iz pisma namjere — bilježi se na retku
       result = arhRed_ ? arhivaOziviUpitnikom_(data, arhRed_) : saveUpit(data);
+      if (krPismo_ && result && result.status === 'ok') { try { puniOznaciKratki_(arhRed_ || puniRedPoBroju_(result.broj)); } catch (eKrP_) { /* oznaka je dodatak */ } }
     } else if (data.tip === 'raskid') {
       result = saveRaskid(data);
     } else if (data.tip === 'anketa') {
@@ -9835,6 +9840,12 @@ var ADMIN_ONLY_FIELDS = {
   intrix_odobren: 'INTRIX odobren (admin)',
   napomena_kartica: 'Napomena na kartici (admin)',
   privici_mail_json: 'Privici uz mail pristupa (admin, JSON)',
+  kr_pismo: 'Kratki upitnik iz pisma - popunjen (admin)',   // v507: klijent je iz pisma namjere popunio KRATKI upitnik
+  puni_token: 'Puni upitnik - token (admin)',   // v507: poveznica na puni upitnik nakon prihvata ponude
+  puni_iskljucen: 'Puni upitnik - ne traži se (admin)',   // v507: Saša je isključio traženje punog upitnika
+  puni_poslan: 'Puni upitnik - datum slanja (admin)',
+  puni_broj: 'Puni upitnik - broj slanja (admin)',
+  puni_popunjen: 'Puni upitnik - datum popunjenog (admin)',
   iz_arhive: 'Vraćen iz arhive (admin)',   // v501: zapis kad se firma iz Arhive ponovno javi (upitnik s istim OIB-om) ili je ručno vraćena   // v485: datoteke koje idu kao PRIVITAK u mailu s pristupnim podacima (Drive: <klijent>/PRIVICI MAIL)
   poslovnice_json: 'Ostale poslovnice klijenta (admin, JSON)',   // v466: tablica ostalih poslovnica + popis datoteka (Drive: <klijent>/POSLOVNICE)   // v458: obojena napomena vidljiva na zaglavlju kartice ponude ([[r]]…[[/]] oznake boja)   // v412: datum kad je ponuda ručno izbačena iz INTRIX-a (odobreno); TM broj INTRIX više ne gasi sam
   intrix: 'INTRIX (admin)'   // v374: prihvaćena ponuda je u INTRIX-u (prekidač na kartici); poništava se kad ponuda dobije TM broj
@@ -16303,6 +16314,12 @@ function izracunajOcekivanoZaglavljeUpiti_() {
   header.push('Napomena na kartici (admin)');   // v458
   header.push('Ostale poslovnice klijenta (admin, JSON)');   // v466
   header.push('Vraćen iz arhive (admin)');   // v501 — na sam kraj (self-healing doda stupac)
+  header.push('Kratki upitnik iz pisma - popunjen (admin)');   // v507
+  header.push('Puni upitnik - token (admin)');
+  header.push('Puni upitnik - ne traži se (admin)');
+  header.push('Puni upitnik - datum slanja (admin)');
+  header.push('Puni upitnik - broj slanja (admin)');
+  header.push('Puni upitnik - datum popunjenog (admin)');
   // (30.9.2026., ISPRAVAK ISTI DAN: stupac "Dokumenti uz pristupne podatke
   // (admin, JSON)" koji je ovdje kratko bio dodan uklonjen je zajedno s
   // ADMIN_ONLY_FIELDS.dokumenti_klijent_pristup gore — vidi napomenu ondje.
@@ -18510,6 +18527,7 @@ function provjeriIIzvijestiIsteklePonude_() {
   var odMs_ = autoMailoviOdKljuc_();
   try { revAktivacijaObrada_(); } catch (eRevAkt) { Logger.log('Aktivacija revizija: ' + eRevAkt); } // revizije uvjeta čiji je datum stigao (samo poslane klijentu)
   try { ponudePodsjetniciObrada_(); } catch (ePods) { Logger.log('Podsjetnici ponuda: ' + ePods); } // podsjetnici klijentima za ponude koje čekaju odgovor
+  try { puniPodsjetniciObrada_(); } catch (ePuniP) { Logger.log('Podsjetnici na puni upitnik: ' + ePuniP); }   // v507
   try { upitnikPodsjetniciObrada_(); } catch (ePodsUp) { Logger.log('Podsjetnici na upitnik: ' + ePodsUp); } // podsjetnici na upitnik nakon prihvata otvorene ponude
   var sheet = getOrCreateUpitiSheet();
   var lastRow = sheet.getLastRow();
@@ -24288,7 +24306,7 @@ function adminOdbijUImeKlijenta(token, rowIndex, imeOsobe, funkcijaOsobe, razlog
   return { status: 'ok', datum: Utilities.formatDate(sada, tz, 'dd.MM.yyyy. HH:mm') };
 }
 
-function adminPrihvatiUImeKlijenta(token, rowIndex, imeOsobe, funkcijaOsobe) {
+function adminPrihvatiUImeKlijenta(token, rowIndex, imeOsobe, funkcijaOsobe, bezPunogUpitnika) {
   if (!isValidAdminToken_(token)) { return { status: 'error', message: 'Sesija je istekla — prijavite se ponovno.' }; }
   var r = otvCitajRed_(rowIndex);
   if (!r) { return { status: 'error', message: 'Redak ne postoji.' }; }
@@ -24313,7 +24331,8 @@ function adminPrihvatiUImeKlijenta(token, rowIndex, imeOsobe, funkcijaOsobe) {
     var dokUrl = stvoriDokumentPotvrdePonude_(naziv, String(r.get('OIB') || '').trim(), grad, ime, funkcija, 'admin – Saša Batinac', sada, sifra ? (sifra + '-P' + verz) : '', '', '', '', r.rowIndex);
     if (dokUrl) { r.set('Poveznica na dokument potvrde ponude (admin)', dokUrl); }
   } catch (eDok) { /* dokument potvrde je dodatak */ }
-  return { status: 'ok', datum: Utilities.formatDate(sada, tz, 'dd.MM.yyyy. HH:mm') };
+  var puniRez_ = null; if (!bezPunogUpitnika) { try { puniRez_ = puniNakonPrihvata_(rowIndex); } catch (ePuni_) { puniRez_ = null; } }   // v507
+  return { status: 'ok', datum: Utilities.formatDate(sada, tz, 'dd.MM.yyyy. HH:mm'), puniUpitnik: puniRez_ };
 }
 
 // v401: EVIDENCIJA PODSJETNIKA — svaki poslani podsjetnik (automatski i ručni) upisuje se s datumom i točnim vremenom, primateljem i ishodom.
@@ -24913,6 +24932,8 @@ function otvPonudaUpitnikInfo(tok) {
   if (!found) {
     var stariF_ = stariRedPoTokenu_(tok);
     if (stariF_) { return stariUpitnikInfo_(stariF_); }
+    var puniF_ = puniRedPoTokenu_(tok);   // v507
+    if (puniF_) { return puniUpitnikInfo_(puniF_); }
   }
   if (!found) { return { status: 'error', message: 'Poveznica nije ispravna ili je istekla. Kontaktirajte nas na sbatinac.intime@gmail.com.' }; }
   var h = found.header, row = found.row;
@@ -24932,6 +24953,8 @@ function otvPonudaSpremiUpitnik(data) {
   if (!found) {
     var stariF_ = stariRedPoTokenu_(data.otvorena_token);
     if (stariF_) { return stariUpitnikSpremi_(data, stariF_); }
+    var puniF_ = puniRedPoTokenu_(data.otvorena_token);   // v507
+    if (puniF_) { return puniUpitnikSpremi_(data, puniF_); }
   }
   if (!found) { return { status: 'error', message: 'Poveznica nije ispravna ili je istekla.' }; }
   delete data.bez_potvrde_klijentu;   // samo kod starih klijenata (admin popunjava umjesto klijenta)
@@ -25042,11 +25065,12 @@ function adminBrziLozinkaSpremi(token, loz) {
 var STARI_UPITNIK_PREDMET_ = 'IN TIME | Upitnik za ažuriranje podataka – {{NAZIV_FIRME}}';
 var STARI_UPITNIK_PREDMET_PODSJETNIK_ = 'Podsjetnik: ' + STARI_UPITNIK_PREDMET_;
 
-function stariKlijentMailHtml_(naziv, link, podsjetnik) {
+function stariKlijentMailHtml_(naziv, link, podsjetnik, uvodPuni) {
   var n = otvHtmlEsc_(naziv), l = otvHtmlEsc_(link);
   var uvod = podsjetnik
     ? '<p style="font-size:14px;line-height:1.6;margin:0 0 14px;color:#2b2b2b;">ljubazno Vas podsjećamo da još nismo zaprimili ispunjen upitnik s poslovnim podacima Vaše tvrtke <strong>' + n + '</strong>.</p>'
     : '<p style="font-size:14px;line-height:1.6;margin:0 0 14px;color:#2b2b2b;">zahvaljujemo Vam na dosadašnjoj suradnji s IN TIME d.o.o. Radi potpunosti i točnosti podataka o Vašoj tvrtki <strong>' + n + '</strong> u našem informacijskom sustavu, molimo Vas da ispunite kratki upitnik.</p>';
+  if (uvodPuni) { uvod = '<p style="font-size:14px;line-height:1.6;margin:0 0 14px;color:#2b2b2b;">' + uvodPuni + '</p>'; }   // v507: puni upitnik nakon prihvata
   return '<!DOCTYPE html><html lang="hr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Upitnik — In Time d.o.o.</title></head>' +
     '<body style="margin:0;padding:0;background-color:#f2f4f3;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f2f4f3;border-collapse:collapse;"><tr><td align="center" style="padding:24px 16px;">' +
     '<table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;width:100%;border-collapse:collapse;"><tr><td style="background-color:#ffffff;border:1px solid #e3e6e5;border-radius:10px;font-family:Arial,Helvetica,sans-serif;">' +
@@ -25217,6 +25241,185 @@ function adminVratiIzArhive(token, rowIndex, kamo) {
     return { status: 'ok', zapis: zapis, kamo: uPonude ? 'ponude' : 'interes' };
   } catch (e) { return { status: 'error', message: 'Vraćanje nije uspjelo: ' + e.message }; }
   finally { try { lock.releaseLock(); } catch (eL) {} }
+}
+
+// ===== v507: PUNI UPITNIK NAKON PRIHVATA PONUDE (Saša, 7.12.2026.) =====
+// Klijent iz pisma namjere popuni KRATKI upitnik → redak dobije oznaku kr_pismo. Kad prihvati ponudu (sam ili Saša u njegovo ime),
+// automatski mu ide mail s poveznicom na PUNI upitnik (osnovni podaci unaprijed upisani). Saša to može isključiti po klijentu
+// (puni_iskljucen). Podsjetnici: svaka 3 dana, najviše 3 (ukupno 4 slanja), radnim danom.
+var PUNI_PODS_RAZMAK_DANA_ = 3, PUNI_PODS_MAX_SLANJA_ = 4;
+var PUNI_PREDMET_ = 'IN TIME | Hvala na prihvaćanju ponude – molimo dopunite upitnik – {{NAZIV_FIRME}}';
+var PUNI_PREDMET_PODSJETNIK_ = 'IN TIME | Podsjetnik – dopuna upitnika – {{NAZIV_FIRME}}';
+function puniImaStupce_(r) {
+  return !!r && ['kr_pismo', 'puni_token', 'puni_iskljucen', 'puni_poslan', 'puni_broj', 'puni_popunjen'].every(function(k) { return r.header.indexOf(ADMIN_ONLY_FIELDS[k]) !== -1; });
+}
+function puniRedPoBroju_(broj) {
+  broj = String(broj || '').trim();
+  if (!broj) { return 0; }
+  var sheet = getOrCreateUpitiSheet(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) { return 0; }
+  var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0], c = header.indexOf('Broj');
+  if (c === -1) { return 0; }
+  var v = sheet.getRange(2, c + 1, lastRow - 1, 1).getValues();
+  for (var i = v.length - 1; i >= 0; i--) { if (String(v[i][0]).trim() === broj) { return i + 2; } }
+  return 0;
+}
+function puniOznaciKratki_(rowIndex) {
+  if (!rowIndex) { return; }
+  var r = otvCitajRed_(rowIndex);
+  if (!puniImaStupce_(r)) { return; }
+  r.set(ADMIN_ONLY_FIELDS.kr_pismo, new Date());
+  r.set(ADMIN_ONLY_FIELDS.puni_popunjen, ''); r.set(ADMIN_ONLY_FIELDS.puni_poslan, ''); r.set(ADMIN_ONLY_FIELDS.puni_broj, '');   // novi kratki upitnik = novi krug
+}
+function puniRedPoTokenu_(tok) {
+  tok = String(tok || '');
+  if (!tok) { return null; }
+  var sheet = getOrCreateUpitiSheet(), lastRow = sheet.getLastRow();
+  if (lastRow < 2) { return null; }
+  var ocek = izracunajOcekivanoZaglavljeUpiti_();
+  var lastCol = Math.min(sheet.getLastColumn(), ocek.length);
+  var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var tokCol = header.indexOf(ADMIN_ONLY_FIELDS.puni_token);
+  if (tokCol === -1) { return null; }
+  var tokovi = sheet.getRange(2, tokCol + 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < tokovi.length; i++) {
+    if (tokovi[i][0] && String(tokovi[i][0]) === tok) { return { rowIndex: i + 2, header: header, row: sheet.getRange(i + 2, 1, 1, lastCol).getValues()[0] }; }
+  }
+  return null;
+}
+function puniUpitnikInfo_(f) {
+  var h = f.header, row = f.row;
+  var g = function(l) { var i = h.indexOf(l); return i === -1 ? '' : row[i]; };
+  var pre = {};
+  ['naziv', 'adresa', 'postanski_broj', 'grad', 'kontakt', 'kontakt_funkcija', 'telefon', 'kontakt_email', 'iban', 'email_racun',
+    'logistika_osoba_ime', 'logistika_osoba_email', 'logistika_osoba_telefon', 'mjesto_prikupa_adresa', 'mjesto_prikupa_postanski_broj', 'mjesto_prikupa_grad'].forEach(function(k) {
+    var fd = UPIT_FIELDS_BY_KEY_[k];
+    if (!fd) { return; }
+    var v = g(fd[1]);
+    if (v !== '' && v != null) { pre[k] = String(v); }
+  });
+  var iskljucen = !!g(ADMIN_ONLY_FIELDS.puni_iskljucen);
+  return { status: 'ok', stari: true, puni: true, popunjen: iskljucen || !!g(ADMIN_ONLY_FIELDS.puni_popunjen), naziv: String(g('Naziv tvrtke') || ''), oib: String(g('OIB') || ''),
+    email: String(g('Email kontakt osobe') || ''), broj: '', predpopuna: pre,
+    porukaPopunjen: iskljucen ? 'Dopuna upitnika više nije potrebna — hvala! Za sva pitanja: sbatinac.intime@gmail.com.' : 'Upitnik je već ispunjen — hvala! Ako želite nešto ispraviti ili dopuniti, javite nam se na sbatinac.intime@gmail.com.' };
+}
+function puniUpitnikSpremi_(data, f) {
+  var h = f.header, row = f.row;
+  if (row[h.indexOf(ADMIN_ONLY_FIELDS.puni_popunjen)]) { return { status: 'error', code: 'vec_popunjeno', message: 'Upitnik je već popunjen. Hvala!' }; }
+  if (row[h.indexOf(ADMIN_ONLY_FIELDS.puni_iskljucen)]) { return { status: 'error', code: 'vec_popunjeno', message: 'Dopuna upitnika više nije potrebna. Hvala!' }; }
+  data.oib = String(row[h.indexOf('OIB')] || '');
+  if (!String(data.naziv || '').trim()) { data.naziv = String(row[h.indexOf('Naziv tvrtke')] || ''); }
+  data.tip = 'interes';
+  delete data.kratki_upitnik_pismo; delete data.kratki_upitnik; delete data.bez_potvrde_klijentu;
+  var res = saveUpit(data, f.rowIndex, '[PUNI UPITNIK NAKON PRIHVATA] ');
+  if (res && res.status === 'ok') {
+    try { getOrCreateUpitiSheet().getRange(f.rowIndex, h.indexOf(ADMIN_ONLY_FIELDS.puni_popunjen) + 1).setValue(new Date()); } catch (eU) { /* pomoćno */ }
+  }
+  return res;
+}
+function puniLink_(r) {
+  var tok = String(r.get(ADMIN_ONLY_FIELDS.puni_token) || '');
+  if (!tok) { tok = Utilities.getUuid(); r.set(ADMIN_ONLY_FIELDS.puni_token, tok); }
+  return OTV_UPITNIK_STRANICA_URL_ + '?ponuda=' + encodeURIComponent(tok);
+}
+// Šalje mail s poveznicom na puni upitnik. o: { podsjetnik, primatelj, kopijaSebi, nacin }
+function puniPosalji_(r, o) {
+  o = o || {};
+  var primatelj = String(o.primatelj || r.get('Email kontakt osobe') || '').trim();
+  if (!EMAIL_REGEX_.test(primatelj)) { return { status: 'error', message: 'Klijent nema ispravnu e-mail adresu kontakt osobe.' }; }
+  var naziv = String(r.get('Naziv tvrtke') || ''), n = otvHtmlEsc_(naziv);
+  var link = puniLink_(r), podsjetnik = o.podsjetnik === true;
+  var predmet = otvPopuniTagove_(podsjetnik ? PUNI_PREDMET_PODSJETNIK_ : PUNI_PREDMET_, { NAZIV_FIRME: naziv });
+  var uvod = podsjetnik
+    ? 'ljubazno Vas podsjećamo da još nismo zaprimili dopunjen upitnik s poslovnim podacima Vaše tvrtke <strong>' + n + '</strong>. Podaci su nam potrebni kako bismo Vam otvorili korisnički račun i pripremili sve za početak suradnje.'
+    : 'zahvaljujemo Vam na prihvaćanju naše ponude i ukazanom povjerenju. Kako bismo za Vašu tvrtku <strong>' + n + '</strong> otvorili korisnički račun i pripremili sve za početak suradnje, molimo Vas da dopunite upitnik preostalim poslovnim podacima.';
+  var html = stariKlijentMailHtml_(naziv, link, podsjetnik, uvod);
+  var vrsta = podsjetnik ? 'Podsjetnik na puni upitnik' : 'Puni upitnik nakon prihvata';
+  try {
+    var opcije = { htmlBody: html, name: 'In Time d.o.o.' };
+    if (o.kopijaSebi) { opcije.bcc = adminMailKopije_(); }
+    posaljiMail_(primatelj, predmet, skiniHtmlTagoveZaFallback_(html), opcije);
+  } catch (err) {
+    try { podsZabiljezi_(r, vrsta, primatelj, false, String(err && err.message || err), o.nacin || 'ručno'); } catch (eZ) {}
+    return { status: 'error', message: 'Slanje nije uspjelo: ' + err.message };
+  }
+  var broj = (parseInt(r.get(ADMIN_ONLY_FIELDS.puni_broj), 10) || 0) + 1;
+  r.set(ADMIN_ONLY_FIELDS.puni_broj, broj);
+  r.set(ADMIN_ONLY_FIELDS.puni_poslan, new Date());
+  try { podsZabiljezi_(r, vrsta, primatelj, true, '', o.nacin || 'ručno'); } catch (eZ2) {}
+  return { status: 'ok', poslanoNa: primatelj, brojSlanja: broj, link: link };
+}
+// Poziva se odmah nakon prihvata ponude (klijent ili admin u ime klijenta). Šalje samo ako je klijent popunio KRATKI upitnik iz pisma,
+// Saša nije isključio traženje, a puni upitnik još nije ni poslan ni popunjen.
+function puniNakonPrihvata_(rowIndex) {
+  var r = otvCitajRed_(rowIndex);
+  if (!puniImaStupce_(r)) { return null; }
+  if (String(r.get('Tip')) === OTV_TIP_) { return null; }
+  if (!r.get(ADMIN_ONLY_FIELDS.kr_pismo)) { return null; }
+  if (r.get(ADMIN_ONLY_FIELDS.puni_iskljucen)) { return { poslano: false, razlog: 'isključeno' }; }
+  if (r.get(ADMIN_ONLY_FIELDS.puni_popunjen) || r.get(ADMIN_ONLY_FIELDS.puni_poslan)) { return { poslano: false, razlog: 'već poslano' }; }
+  var res = puniPosalji_(r, { nacin: 'automatski' });
+  return res.status === 'ok' ? { poslano: true, poslanoNa: res.poslanoNa } : { poslano: false, razlog: res.message };
+}
+function puniStanje_(r) {
+  var tz = Session.getScriptTimeZone();
+  var f = function(v) { return (v instanceof Date) ? Utilities.formatDate(v, tz, 'dd.MM.yyyy. HH:mm') : String(v || ''); };
+  return { kratki: f(r.get(ADMIN_ONLY_FIELDS.kr_pismo)), iskljucen: f(r.get(ADMIN_ONLY_FIELDS.puni_iskljucen)), poslan: f(r.get(ADMIN_ONLY_FIELDS.puni_poslan)),
+    broj: parseInt(r.get(ADMIN_ONLY_FIELDS.puni_broj), 10) || 0, popunjen: f(r.get(ADMIN_ONLY_FIELDS.puni_popunjen)),
+    prihvaceno: izracunajStatusPonude_(r.header, r.row) === 'potvrdjena', email: String(r.get('Email kontakt osobe') || '') };
+}
+// akcija: 'stanje' | 'iskljuci' | 'ukljuci' | 'posalji' (o.kopijaSebi, o.ponovno) | 'link'
+function adminPuniUpitnik(token, rowIndex, akcija, o) {
+  if (!isValidAdminToken_(token)) { return { status: 'error', message: 'Sesija je istekla — prijavite se ponovno.' }; }
+  o = o || {};
+  var r = otvCitajRed_(rowIndex);
+  if (!r) { return { status: 'error', message: 'Redak ne postoji.' }; }
+  if (!puniImaStupce_(r)) { return { status: 'error', message: 'Tablica još nema stupce za puni upitnik — osvježi admin (Ctrl+F5) i pokušaj ponovno.' }; }
+  if (String(r.get('Tip')) === OTV_TIP_) { return { status: 'error', message: 'Za otvorene ponude koristi se upitnik otvorene ponude.' }; }
+  var link = '';
+  if (akcija === 'iskljuci') { r.set(ADMIN_ONLY_FIELDS.puni_iskljucen, new Date()); }
+  else if (akcija === 'ukljuci') { r.set(ADMIN_ONLY_FIELDS.puni_iskljucen, ''); }
+  else if (akcija === 'link') { link = puniLink_(r); }
+  else if (akcija === 'posalji') {
+    if (r.get(ADMIN_ONLY_FIELDS.puni_popunjen)) {
+      if (!o.ponovno) { return { status: 'error', code: 'popunjeno', message: 'Klijent je već popunio puni upitnik.' }; }
+      r.set(ADMIN_ONLY_FIELDS.puni_popunjen, '');
+    }
+    r.set(ADMIN_ONLY_FIELDS.puni_iskljucen, '');
+    var res = puniPosalji_(r, { podsjetnik: !!r.get(ADMIN_ONLY_FIELDS.puni_poslan), kopijaSebi: o.kopijaSebi === true, nacin: 'ručno' });
+    if (res.status !== 'ok') { return res; }
+    return { status: 'ok', poslanoNa: res.poslanoNa, link: res.link, stanje: puniStanje_(otvCitajRed_(rowIndex)) };
+  }
+  else if (akcija !== 'stanje') { return { status: 'error', message: 'Nepoznata radnja.' }; }
+  return { status: 'ok', link: link, stanje: puniStanje_(otvCitajRed_(rowIndex)) };
+}
+// Satni triger: podsjetnik svaka 3 dana dok puni upitnik nije popunjen (najviše PUNI_PODS_MAX_SLANJA_ slanja ukupno).
+function puniPodsjetniciObrada_() {
+  var sada = new Date();
+  if (sada.getHours() < PON_PODS_SAT_SLANJA_) { return; }
+  if (ponPodsVikend_(ponPodsDan_(sada))) { return; }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) { return; }
+  try {
+    var sheet = getOrCreateUpitiSheet(), lastRow = sheet.getLastRow();
+    if (lastRow < 2) { return; }
+    var ocek = izracunajOcekivanoZaglavljeUpiti_();
+    var lastCol = Math.min(sheet.getLastColumn(), ocek.length);
+    var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    var cP = header.indexOf(ADMIN_ONLY_FIELDS.puni_poslan), cB = header.indexOf(ADMIN_ONLY_FIELDS.puni_broj), cG = header.indexOf(ADMIN_ONLY_FIELDS.puni_popunjen), cI = header.indexOf(ADMIN_ONLY_FIELDS.puni_iskljucen);
+    if (cP === -1 || cB === -1 || cG === -1 || cI === -1) { return; }
+    var data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    for (var i = 0; i < data.length; i++) {
+      try {
+        var row = data[i];
+        if (!(row[cP] instanceof Date) || row[cG] || row[cI]) { continue; }
+        if ((parseInt(row[cB], 10) || 0) >= PUNI_PODS_MAX_SLANJA_) { continue; }
+        if (sada.getTime() - row[cP].getTime() < PUNI_PODS_RAZMAK_DANA_ * 24 * 60 * 60 * 1000) { continue; }
+        if (izracunajStatusPonude_(header, row) !== 'potvrdjena') { continue; }
+        puniPosalji_(otvCitajRed_(i + 2), { podsjetnik: true, nacin: 'automatski' });
+      } catch (eRed) { /* jedan redak ne smije zaustaviti ostale */ }
+    }
+  } finally { lock.releaseLock(); }
 }
 
 function stariRedPoTokenu_(tok) {

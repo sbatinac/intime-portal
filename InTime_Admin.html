@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v506';
+  var PANTHER_VERZIJA_ = 'v507';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -6924,6 +6924,75 @@
     PONISTENA: { tekst: 'PONIŠTENA', boja: '#8e44ad' },
     NIJE_DOVRSENA: { tekst: 'NIJE DOVRŠENO!', boja: '#b8860b' }
   };
+  // ===== v507: PUNI UPITNIK NAKON PRIHVATA — klijent je iz pisma namjere popunio samo KRATKI upitnik =====
+  var PUNI_F_ = { kr: 'Kratki upitnik iz pisma - popunjen (admin)', isk: 'Puni upitnik - ne traži se (admin)', pos: 'Puni upitnik - datum slanja (admin)', br: 'Puni upitnik - broj slanja (admin)', pop: 'Puni upitnik - datum popunjenog (admin)' };
+  function puniStanjeKartice_(entry) {
+    if (!fieldVal(entry, PUNI_F_.kr)) { return null; }
+    if (fieldVal(entry, PUNI_F_.pop)) { return { k: 'pop', t: '✓ PUNI UPITNIK POPUNJEN', b: '#0b7a4b', o: 'Puni upitnik popunjen ' + fieldVal(entry, PUNI_F_.pop) }; }
+    if (fieldVal(entry, PUNI_F_.isk)) { return { k: 'isk', t: '📝 KRATKI UPITNIK · puni se ne traži', b: '#6b7a78', o: 'Isključio si traženje punog upitnika ' + fieldVal(entry, PUNI_F_.isk) }; }
+    if (fieldVal(entry, PUNI_F_.pos)) { return { k: 'ceka', t: '⏳ ČEKA PUNI UPITNIK', b: '#d2691e', o: 'Puni upitnik poslan ' + fieldVal(entry, PUNI_F_.pos) + ' (slanja: ' + (fieldVal(entry, PUNI_F_.br) || 1) + ')' }; }
+    return { k: 'kr', t: '📝 KRATKI UPITNIK', b: '#0e7c86', o: 'Klijent je popunio kratki upitnik ' + fieldVal(entry, PUNI_F_.kr) + ' — nakon prihvata ponude automatski dobiva puni upitnik' };
+  }
+  function puniCeka_(entry) { var s = puniStanjeKartice_(entry); return !!s && (s.k === 'ceka' || s.k === 'kr'); }
+  function puniCipHtml_(entry) {
+    var s = puniStanjeKartice_(entry);
+    if (!s || jeArhiva(entry)) { return ''; }
+    return '<button type="button" class="arh-status-cip puni-cip" style="background:' + s.b + ';color:#fff;border:0;cursor:pointer;font:inherit;font-size:inherit;font-weight:inherit;" title="' + esc(s.o) + ' — klik za postavke">' + esc(s.t) + '</button>';
+  }
+  function puniProzor_(entry, cip) {
+    var o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    o.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden;font-size:14px;color:#1f2d3d;">' +
+      '<div style="background:#0e7c86;color:#fff;padding:12px 16px;font-weight:800;font-size:16px;">📝 Kratki → puni upitnik — ' + esc(fieldVal(entry, 'Naziv tvrtke') || '') + '</div>' +
+      '<div style="padding:14px 16px;line-height:1.5;"><div class="pn-opis"></div>' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:10px;"><input type="checkbox" class="pn-kopija"> 📧 Pošalji kopiju na administratorski mail</label>' +
+      '<div class="pn-st" style="margin-top:8px;font-weight:700;min-height:20px;"></div>' +
+      '<div class="pn-gumbi" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div></div></div>';
+    document.body.appendChild(o);
+    var st = o.querySelector('.pn-st'), opis = o.querySelector('.pn-opis'), gumbi = o.querySelector('.pn-gumbi');
+    function zatvori() { if (o.parentNode) { o.parentNode.removeChild(o); } }
+    o.addEventListener('click', function(ev) { if (ev.target === o) { zatvori(); } });
+    var G = 'border-radius:8px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer;';
+    function primijeni(sj) {
+      if (!sj) { return; }
+      var put = function(l, v) { entry.fields[l] = v || ''; (allEntries || []).forEach(function(e) { if (e.rowIndex === entry.rowIndex && e !== entry) { e.fields[l] = v || ''; } }); };
+      put(PUNI_F_.kr, sj.kratki); put(PUNI_F_.isk, sj.iskljucen); put(PUNI_F_.pos, sj.poslan); put(PUNI_F_.br, sj.broj ? String(sj.broj) : ''); put(PUNI_F_.pop, sj.popunjen);
+      if (cip && cip.parentNode) { var tmp = document.createElement('span'); tmp.innerHTML = puniCipHtml_(entry); var novi = tmp.firstChild; if (novi) { cip.parentNode.replaceChild(novi, cip); cip = novi; novi.addEventListener('click', function(ev) { ev.stopPropagation(); ev.preventDefault(); puniProzor_(entry, novi); }); } }
+    }
+    function crtaj() {
+      var s = puniStanjeKartice_(entry) || { k: 'kr', o: '' }, mail = fieldVal(entry, 'Email kontakt osobe') || '';
+      var prihv = !!fieldVal(entry, 'Datum prihvaćanja ponude (admin)');
+      opis.innerHTML = '<div><b>Stanje:</b> ' + esc(s.o) + '.</div>' +
+        (s.k === 'kr' ? '<div style="margin-top:6px;">' + (prihv ? 'Ponuda je već prihvaćena — puni upitnik još nije poslan.' : 'Čim klijent prihvati ponudu (ili je prihvatiš ti u njegovo ime), <b>automatski mu ide mail s punim upitnikom</b>; osnovni podaci iz kratkog su već upisani.') + '</div>' : '') +
+        (s.k === 'ceka' ? '<div style="margin-top:6px;">Podsjetnici idu automatski svaka 3 dana (najviše 3), radnim danom.</div>' : '') +
+        (s.k === 'isk' ? '<div style="margin-top:6px;">Klijentu se puni upitnik <b>ne šalje</b> — kratki je dovoljan.</div>' : '') +
+        (mail ? '<div style="margin-top:6px;">Mail ide na: <b>' + esc(mail) + '</b></div>' : '<div style="margin-top:6px;color:#a93226;">Klijent nema e-mail kontakt osobe.</div>');
+      var h = '';
+      if (s.k === 'isk') { h += '<button type="button" data-a="ukljuci" style="' + G + 'background:#0e7c86;color:#fff;border:0;">↩ Ponovno traži puni upitnik</button>'; }
+      else if (s.k !== 'pop') { h += '<button type="button" data-a="iskljuci" style="' + G + 'background:#fff;color:#a93226;border:2px solid #a93226;padding:7px 12px;">✗ Ne traži puni upitnik</button>'; }
+      h += '<button type="button" data-a="posalji" style="' + G + 'background:#0b7a4b;color:#fff;border:0;">' + (s.k === 'pop' ? '✉ Ponovno otvori i pošalji' : (s.k === 'ceka' ? '✉ Pošalji podsjetnik sada' : '✉ Pošalji puni upitnik sada')) + '</button>';
+      h += '<button type="button" data-a="link" style="' + G + 'background:#fff;color:#0b7a4b;border:2px solid #0b7a4b;padding:7px 12px;">📋 Kopiraj link</button>';
+      h += '<button type="button" data-a="x" style="' + G + 'background:#eef1f0;color:#333;border:0;font-weight:700;">Zatvori</button>';
+      gumbi.innerHTML = h;
+      Array.prototype.forEach.call(gumbi.querySelectorAll('button'), function(b) { b.addEventListener('click', function() { radi(b.getAttribute('data-a'), b); }); });
+    }
+    function radi(a, b) {
+      if (a === 'x') { zatvori(); return; }
+      var s = puniStanjeKartice_(entry) || {};
+      b.disabled = true; st.style.color = '#1f2d3d'; st.textContent = a === 'posalji' ? 'Šaljem…' : 'Spremam…';
+      gasCall({ action: 'adminPuniUpitnik', token: adminToken, rowIndex: entry.rowIndex, akcija: a, kopijaSebi: !!o.querySelector('.pn-kopija:checked'), ponovno: s.k === 'pop' }).then(function(res) {
+        b.disabled = false;
+        if (handleAuthError(res)) { zatvori(); return; }
+        if (!res || res.status !== 'ok') { st.style.color = '#a93226'; st.textContent = (res && res.message) || 'Nije uspjelo.'; return; }
+        primijeni(res.stanje); crtaj();
+        st.style.color = '#0b7a4b';
+        if (a === 'link') { try { var pr = navigator.clipboard.writeText(res.link); if (pr && pr.catch) { pr.catch(function() {}); } } catch (eCb) {} st.innerHTML = '✓ Link je kopiran:<div style="font-weight:500;word-break:break-all;font-size:12.5px;">' + esc(res.link) + '</div>'; }
+        else if (a === 'posalji') { st.textContent = '✓ Poslano na ' + res.poslanoNa + '.'; }
+        else { st.textContent = a === 'iskljuci' ? '✓ Puni upitnik se više ne traži.' : '✓ Puni upitnik se ponovno traži.'; }
+      }).catch(function() { b.disabled = false; st.style.color = '#a93226'; st.textContent = 'Nema veze s poslužiteljem — pokušaj ponovno.'; });
+    }
+    crtaj();
+  }
   // v501: oznaka da je firma vraćena iz Arhive (ponovno se javila ili ručno vraćena)
   function izArhiveCipHtml_(entry) {
     var z = String(fieldVal(entry, 'Vraćen iz arhive (admin)') || '');
@@ -7553,6 +7622,7 @@
       '<label style="display:block;margin-top:8px;font-weight:700;">Funkcija (neobavezno)</label><input type="text" class="pu-fun" placeholder="npr. direktor" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c9d3d1;border-radius:8px;font:inherit;">' +
       '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer;"><input type="checkbox" class="pu-potvrda"> Klijent je prihvatio ponudu (telefonom, mailom ili osobno)</label>' +
       (fieldVal(entry, 'Ponuda je revizija (admin)') === 'DA' ? '<label class="pu-jedn-l" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-weight:800;cursor:pointer;padding:8px 10px;border:2px solid #e0b4b4;border-radius:10px;color:#8b1a1a;"><input type="checkbox" class="pu-jedn" style="margin-top:3px;"> <span>📑 REVIZIJA — klijent ne mora prihvatiti ponudu<br><small style="font-weight:600;">ponuda je dana jednostrano; status odmah postaje „prihvaćena”</small></span></label>' : '') +
+      (puniStanjeKartice_(entry) && puniStanjeKartice_(entry).k === 'kr' ? '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-weight:700;cursor:pointer;padding:8px 10px;border:2px solid #0e7c86;border-radius:10px;color:#0a5a61;"><input type="checkbox" class="pu-puni" checked style="margin-top:3px;"> <span>✉ Pošalji klijentu <b>PUNI upitnik</b> (popunio je samo kratki) — ovo je jedini mail koji klijent dobiva</span></label>' : '') +
       '<div class="pu-st" style="margin-top:8px;font-weight:700;"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="pu-ok" style="background:#2e9e5b;color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer;">✍ Prihvati</button>' +
       '<button type="button" class="pu-x" style="background:#eef1f0;color:#333;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;">Odustani</button></div></div></div>';
@@ -7572,11 +7642,11 @@
       var b = this, jeJedn = !!(jedn && jedn.checked);
       if (!jeJedn && !o.querySelector('.pu-potvrda').checked) { st.style.color = '#a93226'; st.textContent = 'Označi kvačicu da je klijent prihvatio ponudu' + (jedn ? ' ili da je revizija jednostrana.' : '.'); return; }
       b.disabled = true; st.style.color = '#1f2d3d'; st.textContent = 'Spremam…';
-      gasCall({ action: 'adminPrihvatiUImeKlijenta', token: adminToken, rowIndex: entry.rowIndex, imeOsobe: jeJedn ? '' : o.querySelector('.pu-ime').value.trim(), funkcijaOsobe: jeJedn ? 'JEDNOSTRANA REVIZIJA — klijent ne mora prihvatiti' : o.querySelector('.pu-fun').value.trim() }).then(function(res) {
+      gasCall({ action: 'adminPrihvatiUImeKlijenta', token: adminToken, rowIndex: entry.rowIndex, imeOsobe: jeJedn ? '' : o.querySelector('.pu-ime').value.trim(), funkcijaOsobe: jeJedn ? 'JEDNOSTRANA REVIZIJA — klijent ne mora prihvatiti' : o.querySelector('.pu-fun').value.trim(), bezPunogUpitnika: !o.querySelector('.pu-puni:checked') }).then(function(res) {
         b.disabled = false;
         if (handleAuthError(res)) { zatvori(); return; }
         if (!res || res.status !== 'ok') { st.style.color = '#a93226'; st.textContent = (res && res.message) || 'Nije uspjelo.'; return; }
-        st.style.color = jeJedn ? '#b71c1c' : '#2e9e5b'; st.textContent = (jeJedn ? '📑 Jednostrana revizija — ponuda je prihvaćena ' : '✓ Ponuda je prihvaćena ') + res.datum + '. Klijent nije obaviješten.';
+        st.style.color = jeJedn ? '#b71c1c' : '#2e9e5b'; st.textContent = (jeJedn ? '📑 Jednostrana revizija — ponuda je prihvaćena ' : '✓ Ponuda je prihvaćena ') + res.datum + '. ' + ((res.puniUpitnik && res.puniUpitnik.poslano) ? ('Klijentu je poslan PUNI upitnik (' + res.puniUpitnik.poslanoNa + ').') : ((res.puniUpitnik && res.puniUpitnik.razlog && res.puniUpitnik.razlog !== 'isključeno' && res.puniUpitnik.razlog !== 'već poslano') ? ('Puni upitnik NIJE poslan: ' + res.puniUpitnik.razlog) : 'Klijent nije obaviješten.'));
         setTimeout(function() { zatvori(); try { loadEntries(); } catch (eL) {} try { otvStanje_.lista = null; } catch (eO) {} }, 1300);
       }).catch(function() { b.disabled = false; st.style.color = '#a93226'; st.textContent = 'Nema veze s poslužiteljem — pokušaj ponovno.'; });
     });
@@ -23229,7 +23299,7 @@
           // Obojena značka po kategoriji arhiviranja — vidi
           // arhivaKategorijaBadgeHtml_() gore (ABANDON/ODBIJENA/PONIŠTENA/
           // NIJE DOVRŠENO!, Sašin izričit zahtjev 23.9.2026.).
-          arhivaKategorijaBadgeHtml_(entry) + izArhiveCipHtml_(entry) + izvorDolaskaCipHtml_(entry) + izvorKontaktaCipHtml_(entry) + revizijaBedzHtml_(entry) + '<span class="rev-ponuda-mjesto">' + revizijaPonudeBedzInner_(entry) + '</span>' +
+          arhivaKategorijaBadgeHtml_(entry) + izArhiveCipHtml_(entry) + puniCipHtml_(entry) + izvorDolaskaCipHtml_(entry) + izvorKontaktaCipHtml_(entry) + revizijaBedzHtml_(entry) + '<span class="rev-ponuda-mjesto">' + revizijaPonudeBedzInner_(entry) + '</span>' +
         '</div>' +
         '<div class="entry-card-sub">' +
           subParts.map(function(p){ return '<span>' + p + '</span>'; }).join('') +
@@ -23358,6 +23428,7 @@
       }
     } catch (eIxB_) { /* nije kritično */ }
     try { var krPreB_ = head.querySelector('.kratki-pre-btn'); if (krPreB_) { krPreB_.addEventListener('click', function(ev) { ev.stopPropagation(); ev.preventDefault(); kratkiPrePrekidac_(entry, krPreB_); }); } } catch (eKrPL_) {}
+    try { var puniC_ = head.querySelector('.puni-cip'); if (puniC_) { puniC_.addEventListener('click', function(ev) { ev.stopPropagation(); ev.preventDefault(); puniProzor_(entry, puniC_); }); } } catch (ePuniC_) { /* v507 */ }
     try { var krBtn_ = head.querySelector('.kratki-kart-btn'); if (krBtn_) { krBtn_.addEventListener('click', function(ev) { ev.stopPropagation(); ev.preventDefault(); kratkiUpitnikProzor_(entry, krBtn_); }); } } catch (eKrL_) {}
     var body = document.createElement('div');
     body.className = 'entry-card-body';
@@ -26612,6 +26683,7 @@
     if (prebaciKlijentBtn) {
       prebaciKlijentBtn.addEventListener('click', function(ev) {
         ev.stopPropagation();
+        if (puniCeka_(entry) && !confirm('Klijent je popunio samo KRATKI upitnik — puni upitnik još nije popunjen.\n\nSvejedno nastaviti s prebacivanjem u nove klijente?')) { return; }   // v507
         var uvjetTmBroj_ = fieldVal(entry, 'Identifikacijski TM broj klijenta (admin)');
         var uvjetObUsername_ = fieldVal(entry, 'OB korisničko ime (admin)');
         var uvjetObLozinka_ = fieldVal(entry, 'OB lozinka (admin)');

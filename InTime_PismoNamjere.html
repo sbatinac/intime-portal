@@ -7689,11 +7689,12 @@
         window.PONUDA_TOKEN_ = tok;
         try { intimeClarityOznaci(res.naziv, res.broj, 'upitnik'); } catch (eCl) { /* analitika nije kritična */ }
         window.PONUDA_STARI_ = res.stari === true;
-        if (res.stari) { var _tr = document.querySelector('#ponuda-traka span'); if (_tr) { _tr.textContent = 'IN TIME d.o.o. — upitnik za ažuriranje podataka'; } }
+        if (res.stari) { var _tr = document.querySelector('#ponuda-traka span'); if (_tr) { _tr.textContent = res.puni ? 'IN TIME d.o.o. — dopuna upitnika nakon prihvata ponude' : 'IN TIME d.o.o. — upitnik za ažuriranje podataka'; } }
         document.getElementById('ponuda-traka-broj').textContent = res.broj ? ('Ponuda br. ' + res.broj) : '';
         function postavi(name, vr, samoCitanje) {
           var el = document.querySelector('#panel-interes [name="' + name + '"]');
           if (!el || !vr) { return; }
+          if (el.type === 'checkbox' || el.type === 'radio') { return; }   // v507: predpopuna samo za tekstna polja i padajuće izbornike
           el.value = vr;
           if (samoCitanje) { el.readOnly = true; el.style.background = '#eef2f1'; }
         }
