@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v507';
+  var PANTHER_VERZIJA_ = 'v508';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -30516,7 +30516,7 @@
       var poslIzracunajZadanePrimatelje_ = function() {
         return poslDohvatiCentre_().then(function(centri) {
           var odabrane_ = poslTrenutneOdabrane_();
-          var centriMailovi_ = (centri || []).filter(function(c) { return (c.vrsta || 'centar') === 'centar'; });
+          var centriMailovi_ = (centri || []).filter(function(c) { var v = c.vrsta || 'centar'; return v === 'centar' || v === 'vanjski'; });   // v508: i vanjski izvršitelji (Bjelovar, Sl. Brod, Šibenik…)
           var mailoviPronadjeni_ = [];
           var bezMaila_ = [];
           odabrane_.forEach(function(p) {
