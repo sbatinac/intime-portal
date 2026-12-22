@@ -3325,7 +3325,7 @@ var MAIL_PREDLOSCI_SHEET_NAME = 'InTime_MailPredlosci';
 // dodam novi popravak/dodaj...AkoNedostaje_ u lanac niže, MORAM promijeniti
 // ovaj string (npr. dodati datum) da se on stvarno izvrši barem jednom —
 // inače će tiho biti preskočen za sve postojeće instalacije.
-var MAIL_PREDLOSCI_POPRAVCI_VERZIJA_ = 'v37-25.11.2026-akcija-otvorena';
+var MAIL_PREDLOSCI_POPRAVCI_VERZIJA_ = 'v38-22.12.2026-revizija-bez-prihvata';
 
 // Zadani tekst predloška za ponudu — sjeme koje se upisuje SAMO ako Sheet
 // još nema nijedan predložak (prvo ikad pokretanje). Sadržaj je Sašin
@@ -4757,6 +4757,7 @@ function getOrCreateMailPredlosciSheet() {
     dodajJednokratnePredloskeAkoNedostaju_(sheet);
     postaviPotpisGifUPredloske_(sheet);
     dodajAkcijskiOtvoreniPredlozak_(sheet);   // v499
+    try { dodajRevBezPrihvataPredlozak_(sheet); } catch (eRevBez_) { /* v511: predložak je dodatak */ }
     popravciProps_.setProperty('MAIL_PREDLOSCI_POPRAVCI_VERZIJA', MAIL_PREDLOSCI_POPRAVCI_VERZIJA_);
   }
   return sheet;
@@ -24513,6 +24514,23 @@ function otvAkcijaUmetni_(html) {
   if (g) { html = html.slice(0, g.index) + OTV_AKCIJA_CTA_HTML_ + html.slice(g.index); }
   return html;
 }
+// v511: predložak „REVIZIJA – obavijest bez prihvata (HTML)” u biblioteci — admin ga koristi kad je kod revizije odabrano „NE traži prihvaćanje”.
+// Tagovi: {{IME_FIRME}} {{BROJ_PONUDE}} {{VRIJEDI_OD}} {{OBRAZLOZENJE}} {{LINK_DOKUMENTI}}. Dodaje se jednom; Sašine kasnije izmjene se ne diraju.
+var REV_BEZ_PREDLOZAK_NAZIV_ = 'REVIZIJA – obavijest bez prihvata (HTML)';
+var REV_BEZ_PREDLOZAK_PREDMET_ = 'IN TIME | Novi cjenik – vrijedi od {{VRIJEDI_OD}} – {{IME_FIRME}}';
+var REV_BEZ_PREDLOZAK_HTML_ = "<!DOCTYPE html>\n<html lang=\"hr\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n<title>Obavijest o reviziji uvjeta — In Time d.o.o.</title>\n</head>\n<body style=\"margin:0;padding:0;background-color:#f2f4f3;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f2f4f3;margin:0;padding:0;border-collapse:collapse;\">\n<tr>\n<td align=\"center\" style=\"padding:24px 16px;\">\n\n<table role=\"presentation\" width=\"620\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:620px;width:100%;border-collapse:collapse;\">\n<tr>\n<td style=\"background-color:#ffffff;border:1px solid #e3e6e5;border-radius:10px;font-family:Arial,Helvetica,sans-serif;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td style=\"border-radius:10px 10px 0 0;\">\n<img src=\"https://i.imgur.com/ZiBB87d.png\" alt=\"In Time d.o.o.\" width=\"620\" style=\"display:block;border:0;outline:none;text-decoration:none;width:100%;max-width:620px;height:auto;border-radius:10px 10px 0 0;\">\n</td>\n</tr>\n</table>\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td style=\"padding:28px 30px;font-family:Arial,Helvetica,sans-serif;color:#2b2b2b;\">\n\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 14px;color:#2b2b2b;\">Poštovani,</p>\n<p style=\"font-size:15px;line-height:1.5;margin:0 0 14px;color:#016579;font-weight:bold;\">Obavijest o novom cjeniku i uvjetima suradnje br. {{BROJ_PONUDE}} — {{IME_FIRME}}</p>\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 16px;color:#2b2b2b;\">{{OBRAZLOZENJE}}</p>\n\n<p style=\"font-size:13px;line-height:1.4;color:#ffffff;font-weight:bold;background-color:#016579;border-radius:6px;padding:10px 14px;margin:0 0 18px;text-align:center;\">Novi uvjeti primjenjuju se od {{VRIJEDI_OD}}</p>\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:6px 0 10px;border-collapse:collapse;\">\n<tr>\n<td align=\"center\" bgcolor=\"#016579\" style=\"border-radius:8px;background-color:#016579;\">\n<a href=\"{{LINK_DOKUMENTI}}\" target=\"_blank\" rel=\"noopener\" style=\"display:block;width:100%;box-sizing:border-box;padding:16px 20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;text-align:center;border-radius:8px;\">Novi cjenik i dokumenti</a>\n</td>\n</tr>\n</table>\n<p style=\"font-size:12px;line-height:1.5;color:#777777;word-break:break-all;margin:0 0 18px;\">Ako gumb ne radi, kopirajte poveznicu u preglednik: <a href=\"{{LINK_DOKUMENTI}}\" style=\"color:#0f8b7e;\">{{LINK_DOKUMENTI}}</a></p>\n\n\n\n\n<p style=\"font-size:14px;line-height:1.6;margin:18px 0 14px;color:#2b2b2b;\">Ako Vam treba dodatno pojašnjenje ili želite razgovarati o novim uvjetima, slobodno nam se javite — rado ćemo pomoći.</p>\n\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 4px;color:#2b2b2b;\">Srdačan pozdrav,</p>\n<div style=\"border-top:1px solid #e3e6e5;margin-top:14px;padding-top:14px;font-size:12.5px;line-height:1.6;color:#444444;\">\n<strong style=\"color:#1f3d3a;\">Saša Batinac, univ. spec. oec.</strong><br>\nSales and Marketing Manager, Voditelj ključnih kupaca<br>\nIn Time d.o.o. — Licensee of FedEx<br>\n<img src=\"https://sbatinac.github.io/intime-portal/InTime_Potpis_mail.gif\" alt=\"In Time Express\" width=\"360\" style=\"display:block;width:360px;max-width:100%;height:auto;margin:10px 0;border:0;\">M: <a href=\"tel:+385916262171\" style=\"color:#0f8b7e;text-decoration:none;\">+385 91 6262 171</a><br>E: <a href=\"mailto:sasa.batinac@in-time.hr\" style=\"color:#0f8b7e;text-decoration:none;\">sasa.batinac@in-time.hr</a><br>\n<a href=\"https://in-time.hr\" target=\"_blank\" rel=\"noopener\" style=\"color:#0f8b7e;text-decoration:none;\">in-time.hr</a> · <a href=\"https://fedex.com\" target=\"_blank\" rel=\"noopener\" style=\"color:#0f8b7e;text-decoration:none;\">fedex.com</a>\n</div>\n\n</td>\n</tr>\n</table>\n\n</td>\n</tr>\n</table>\n\n<table role=\"presentation\" width=\"620\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:620px;width:100%;border-collapse:collapse;\">\n<tr>\n<td style=\"font-size:10.5px;line-height:1.5;color:#9aa3a1;text-align:center;padding:14px 10px 0;font-family:Arial,Helvetica,sans-serif;\">IN TIME d.o.o. — Licensee of FedEx · in-time.hr</td>\n</tr>\n</table>\n\n</td>\n</tr>\n</table>\n</body>\n</html>\n";
+function dodajRevBezPrihvataPredlozak_(sheet) {
+  var lastRow = sheet.getLastRow();
+  var lastCol = Math.max(sheet.getLastColumn(), 7);
+  if (lastRow >= 2) {
+    var nazivi = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < nazivi.length; i++) { if (String(nazivi[i][0] || '').trim() === REV_BEZ_PREDLOZAK_NAZIV_) { return; } }
+  }
+  var red = [REV_BEZ_PREDLOZAK_NAZIV_, REV_BEZ_PREDLOZAK_PREDMET_, REV_BEZ_PREDLOZAK_HTML_, '', new Date(), 'DA', 'ponuda'];
+  while (red.length < lastCol) { red.push(''); }
+  sheet.appendRow(sheetSigRed_(red));
+}
+
 function dodajAkcijskiOtvoreniPredlozak_(sheet) {
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) { return; }
