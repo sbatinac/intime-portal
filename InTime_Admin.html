@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v512';
+  var PANTHER_VERZIJA_ = 'v513';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -5812,6 +5812,8 @@
   // upisan, ubacuje se kratka placeholder-napomena u UGLATIM zagradama (a
   // ne prazan string) — da Saša odmah vidi da tu još treba nešto ručno
   // dopuniti prije slanja, umjesto da mu ostane praznina koju lako previdi.
+  // v513: blok kalkulatora za REVIZIJU bez prihvaćanja (obavijest o novom cjeniku) — Sašin zahtjev 22.12.2026.: kalkulator uvijek u obavijesti (ako je klijentu dodijeljen)
+  var REV_KALK_BLOK_ADMIN_ = "<p style=\"font-size:14px;line-height:1.6;margin:22px 0 8px;color:#1f3d3a;\"><strong>KALKULATOR CIJENA</strong></p><p style=\"font-size:14px;line-height:1.6;margin:0 0 12px;color:#2b2b2b;\">Kako biste lakše izračunali cijene dostave po novom cjeniku, pripremili smo Vam kalkulator cijena s cijenama i uvjetima iz ovog cjenika. Prijavite se sljedećim podacima, upišite mjesto prikupa i isporuke, težinu i dimenzije pošiljke te odmah dobijete cijenu.</p><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 14px;border-collapse:collapse;\"><tr><td style=\"background-color:#f6faf9;border:1px solid #d9ece8;border-radius:8px;padding:12px 16px;font-size:14px;line-height:1.9;color:#2b2b2b;\">Korisničko ime: <strong style=\"font-size:16px;color:#000000;-webkit-user-select:all;-moz-user-select:all;user-select:all;\">{{KALK_USERNAME}}</strong><br>Lozinka: <strong style=\"font-size:16px;color:#000000;-webkit-user-select:all;-moz-user-select:all;user-select:all;\">{{KALK_LOZINKA}}</strong></td></tr></table><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:6px 0 10px;border-collapse:collapse;\"><tr><td align=\"center\" style=\"border-radius:8px;border:2px solid #016579;background-color:#ffffff;\"><a href=\"{{LINK_KALKULATOR}}\" target=\"_blank\" rel=\"noopener\" style=\"display:block;width:100%;box-sizing:border-box;padding:12px 18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#016579;text-decoration:none;text-align:center;border-radius:8px;\"><span style=\"font-size:22px;vertical-align:middle;\">&#129518;</span>&nbsp; Otvori kalkulator cijena</a></td></tr></table><p style=\"font-size:12px;line-height:1.5;color:#777777;word-break:break-all;margin:0 0 18px;\">Ako gumb ne radi, kopirajte poveznicu u preglednik: <a href=\"{{LINK_KALKULATOR}}\" style=\"color:#0f8b7e;\">{{LINK_KALKULATOR}}</a></p>";
   var OTV_KALK_BLOK_ADMIN_ = "<p style=\"font-size:14px;line-height:1.6;margin:22px 0 8px;color:#1f3d3a;\"><strong>TESTNI KALKULATOR CIJENA</strong></p><p style=\"font-size:14px;line-height:1.6;margin:0 0 12px;color:#2b2b2b;\">Kako biste lakše procijenili koliko je naša ponuda povoljna za Vaše pošiljke, pripremili smo Vam testni kalkulator cijena dostave s cijenama i uvjetima iz ove ponude. Prijavite se sljedećim podacima, upišite mjesto prikupa i isporuke, težinu i dimenzije pošiljke te odmah dobijete cijenu. Testni kalkulator je dostupan dok je ponuda aktivna; nakon prihvata ponude dobit ćete pristup pravom kalkulatoru.</p><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 14px;border-collapse:collapse;\"><tr><td style=\"background-color:#f6faf9;border:1px solid #d9ece8;border-radius:8px;padding:12px 16px;font-size:14px;line-height:1.9;color:#2b2b2b;\">Korisničko ime: <strong style=\"font-size:16px;color:#000000;-webkit-user-select:all;-moz-user-select:all;user-select:all;\">{{KALK_USERNAME}}</strong><br>Lozinka: <strong style=\"font-size:16px;color:#000000;-webkit-user-select:all;-moz-user-select:all;user-select:all;\">{{KALK_LOZINKA}}</strong></td></tr></table><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:6px 0 10px;border-collapse:collapse;\"><tr><td align=\"center\" style=\"border-radius:8px;border:2px solid #016579;background-color:#ffffff;\"><a href=\"{{LINK_KALKULATOR}}\" target=\"_blank\" rel=\"noopener\" style=\"display:block;width:100%;box-sizing:border-box;padding:12px 18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#016579;text-decoration:none;text-align:center;border-radius:8px;\"><span style=\"font-size:22px;vertical-align:middle;\">&#129518;</span>&nbsp; Otvori testni kalkulator</a></td></tr></table><p style=\"font-size:12px;line-height:1.5;color:#777777;word-break:break-all;margin:0 0 18px;\">Ako gumb ne radi, kopirajte poveznicu u preglednik: <a href=\"{{LINK_KALKULATOR}}\" style=\"color:#0f8b7e;\">{{LINK_KALKULATOR}}</a></p>";
   function renderMailTekst_(tekst, entry, opcije) {
     var imeFirme = fieldVal(entry, 'Naziv tvrtke') || '[naziv tvrtke]';
@@ -6001,6 +6003,13 @@
       var sidroPotpis_ = /(<p[^>]*>\s*(?:<[^>]+>\s*)*Srdačan pozdrav)/i;
       if (sidroTK_.test(tekstZaZamjenu_)) { tekstZaZamjenu_ = tekstZaZamjenu_.replace(sidroTK_, function(m) { return m + OTV_KALK_BLOK_ADMIN_; }); }
       else if (sidroPotpis_.test(tekstZaZamjenu_)) { tekstZaZamjenu_ = tekstZaZamjenu_.replace(sidroPotpis_, function(m) { return OTV_KALK_BLOK_ADMIN_ + m; }); }
+    }
+    // v513: REVIZIJA bez prihvaćanja — blok kalkulatora ubacuje se u obavijest kad klijent ima dodijeljen kalkulator, a predložak ga nema
+    if (opcije && opcije.ubaciRevKalk && fieldVal(entry, 'Kalkulator korisničko ime (admin)') && tekstZaZamjenu_.indexOf('{{KALK_USERNAME}}') === -1) {
+      var sidroRK_ = /(Ako gumb ne radi, kopirajte poveznicu u preglednik:\s*<a href="\{\{LINK_DOKUMENTI\}\}"[^>]*>\{\{LINK_DOKUMENTI\}\}<\/a>\s*<\/p>)/;
+      var sidroRKP_ = /(<p[^>]*>\s*(?:<[^>]+>\s*)*Srdačan pozdrav)/i;
+      if (sidroRK_.test(tekstZaZamjenu_)) { tekstZaZamjenu_ = tekstZaZamjenu_.replace(sidroRK_, function(m) { return m + REV_KALK_BLOK_ADMIN_; }); }
+      else if (sidroRKP_.test(tekstZaZamjenu_)) { tekstZaZamjenu_ = tekstZaZamjenu_.replace(sidroRKP_, function(m) { return REV_KALK_BLOK_ADMIN_ + m; }); }
     }
     tekstZaZamjenu_ = tekstZaZamjenu_.replace(/<!--TESTKALK-->([\s\S]*?)<!--\/TESTKALK-->/g, function(m, blok) { return imaTestKalk_ ? blok : ''; });
     return tekstZaZamjenu_
@@ -28745,7 +28754,7 @@
           odabrani = { rowIndex: odabrani.rowIndex, html: true, naziv: REV_BEZ_NAZIV_, predmet: (izBibRev_ && izBibRev_.predmet) || REV_BEZ_PREDMET_, sadrzaj: (izBibRev_ && izBibRev_.sadrzaj) || REV_BEZ_HTML_ };
         }
         var predmetIzrenderiran = renderMailTekst_(odabrani.predmet, entry);
-        var tijeloIzrenderirano = renderMailTekst_(odabrani.sadrzaj, entry, { ubaciTestKalk: !!odabrani.html && !revBez_.ukljuceno });
+        var tijeloIzrenderirano = renderMailTekst_(odabrani.sadrzaj, entry, { ubaciTestKalk: !!odabrani.html && !revBez_.ukljuceno, ubaciRevKalk: !!odabrani.html && revBez_.ukljuceno });
         if (revBez_.ukljuceno) {
           var revTag_ = function(t, html) {
             var obr = revBez_.obrazlozenje ? (html ? esc(revBez_.obrazlozenje).replace(/\r?\n/g, '<br>') : revBez_.obrazlozenje) : REV_BEZ_OBR_;
