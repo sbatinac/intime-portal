@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v509';
+  var PANTHER_VERZIJA_ = 'v510';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -6993,6 +6993,11 @@
     }
     crtaj();
   }
+  // v510: REVIZIJA BEZ PRIHVAĆANJA — obavijest klijentu („novi cjenik vrijedi od …”), bez gumba za prihvat. Ako u biblioteci postoji predložak s nazivom REV_BEZ_NAZIV_, koristi se on.
+  var REV_BEZ_NAZIV_ = 'REVIZIJA – obavijest bez prihvata (HTML)';
+  var REV_BEZ_PREDMET_ = 'IN TIME | Novi cjenik – vrijedi od {{VRIJEDI_OD}} – {{IME_FIRME}}';
+  var REV_BEZ_OBR_ = 'dostavljamo Vam novi cjenik i uvjete suradnje. Novi cjenik primjenjuje se automatski od niže navedenog datuma — s Vaše strane nije potrebna nikakva potvrda ni dodatna radnja.';
+  var REV_BEZ_HTML_ = "<!DOCTYPE html>\n<html lang=\"hr\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n<title>Obavijest o reviziji uvjeta — In Time d.o.o.<\/title>\n<\/head>\n<body style=\"margin:0;padding:0;background-color:#f2f4f3;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f2f4f3;margin:0;padding:0;border-collapse:collapse;\">\n<tr>\n<td align=\"center\" style=\"padding:24px 16px;\">\n\n<table role=\"presentation\" width=\"620\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:620px;width:100%;border-collapse:collapse;\">\n<tr>\n<td style=\"background-color:#ffffff;border:1px solid #e3e6e5;border-radius:10px;font-family:Arial,Helvetica,sans-serif;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td style=\"border-radius:10px 10px 0 0;\">\n<img src=\"https://i.imgur.com/ZiBB87d.png\" alt=\"In Time d.o.o.\" width=\"620\" style=\"display:block;border:0;outline:none;text-decoration:none;width:100%;max-width:620px;height:auto;border-radius:10px 10px 0 0;\">\n<\/td>\n<\/tr>\n<\/table>\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td style=\"padding:28px 30px;font-family:Arial,Helvetica,sans-serif;color:#2b2b2b;\">\n\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 14px;color:#2b2b2b;\">Poštovani,<\/p>\n<p style=\"font-size:15px;line-height:1.5;margin:0 0 14px;color:#016579;font-weight:bold;\">Obavijest o novom cjeniku i uvjetima suradnje br. {{BROJ_PONUDE}} — {{IME_FIRME}}<\/p>\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 16px;color:#2b2b2b;\">{{OBRAZLOZENJE}}<\/p>\n\n<p style=\"font-size:13px;line-height:1.4;color:#ffffff;font-weight:bold;background-color:#016579;border-radius:6px;padding:10px 14px;margin:0 0 18px;text-align:center;\">Novi uvjeti primjenjuju se od {{VRIJEDI_OD}}<\/p>\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:6px 0 10px;border-collapse:collapse;\">\n<tr>\n<td align=\"center\" bgcolor=\"#016579\" style=\"border-radius:8px;background-color:#016579;\">\n<a href=\"{{LINK_DOKUMENTI}}\" target=\"_blank\" rel=\"noopener\" style=\"display:block;width:100%;box-sizing:border-box;padding:16px 20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;text-align:center;border-radius:8px;\">Novi cjenik i dokumenti<\/a>\n<\/td>\n<\/tr>\n<\/table>\n<p style=\"font-size:12px;line-height:1.5;color:#777777;word-break:break-all;margin:0 0 18px;\">Ako gumb ne radi, kopirajte poveznicu u preglednik: <a href=\"{{LINK_DOKUMENTI}}\" style=\"color:#0f8b7e;\">{{LINK_DOKUMENTI}}<\/a><\/p>\n\n\n\n\n<p style=\"font-size:14px;line-height:1.6;margin:18px 0 14px;color:#2b2b2b;\">Ako Vam treba dodatno pojašnjenje ili želite razgovarati o novim uvjetima, slobodno nam se javite — rado ćemo pomoći.<\/p>\n\n<p style=\"font-size:14px;line-height:1.6;margin:0 0 4px;color:#2b2b2b;\">Srdačan pozdrav,<\/p>\n<div style=\"border-top:1px solid #e3e6e5;margin-top:14px;padding-top:14px;font-size:12.5px;line-height:1.6;color:#444444;\">\n<strong style=\"color:#1f3d3a;\">Saša Batinac, univ. spec. oec.<\/strong><br>\nSales and Marketing Manager, Voditelj ključnih kupaca<br>\nIn Time d.o.o. — Licensee of FedEx<br>\n<img src=\"https://sbatinac.github.io/intime-portal/InTime_Potpis_mail.gif\" alt=\"In Time Express\" width=\"360\" style=\"display:block;width:360px;max-width:100%;height:auto;margin:10px 0;border:0;\">M: <a href=\"tel:+385916262171\" style=\"color:#0f8b7e;text-decoration:none;\">+385 91 6262 171<\/a><br>E: <a href=\"mailto:sasa.batinac@in-time.hr\" style=\"color:#0f8b7e;text-decoration:none;\">sasa.batinac@in-time.hr<\/a><br>\n<a href=\"https://in-time.hr\" target=\"_blank\" rel=\"noopener\" style=\"color:#0f8b7e;text-decoration:none;\">in-time.hr<\/a> · <a href=\"https://fedex.com\" target=\"_blank\" rel=\"noopener\" style=\"color:#0f8b7e;text-decoration:none;\">fedex.com<\/a>\n<\/div>\n\n<\/td>\n<\/tr>\n<\/table>\n\n<\/td>\n<\/tr>\n<\/table>\n\n<table role=\"presentation\" width=\"620\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:620px;width:100%;border-collapse:collapse;\">\n<tr>\n<td style=\"font-size:10.5px;line-height:1.5;color:#9aa3a1;text-align:center;padding:14px 10px 0;font-family:Arial,Helvetica,sans-serif;\">IN TIME d.o.o. — Licensee of FedEx · in-time.hr<\/td>\n<\/tr>\n<\/table>\n\n<\/td>\n<\/tr>\n<\/table>\n<\/body>\n<\/html>\n";
   // v501: oznaka da je firma vraćena iz Arhive (ponovno se javila ili ručno vraćena)
   function izArhiveCipHtml_(entry) {
     var z = String(fieldVal(entry, 'Vraćen iz arhive (admin)') || '');
@@ -25204,6 +25209,13 @@
             '</div>' +
             kopijaAdminHtml_('af-slanje-kopija-red', 'af-slanje-kopija-cb') +
             // v246: drugo polje s primateljem (mail adresom) TOČNO iznad gumba za slanje; sinkronizirano s popisom „Mail adrese za ponudu“ gore (gore ostaje).
+            '<div class="af-rev-prihvat" hidden style="margin:10px 0;padding:10px 12px;border:2px solid #c0392b;border-radius:10px;background:#fff6f5;">' +
+              '<div style="font-weight:800;color:#a93226;margin-bottom:6px;">📑 REVIZIJA — treba li klijent prihvatiti?</div>' +
+              '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-weight:700;cursor:pointer;margin-bottom:6px;text-align:left;"><input type="radio" class="af-rev-prihvat-r" style="width:auto;flex:0 0 auto;margin:0;" name="af-rev-prihvat-' + entry.rowIndex + '" value="trazi" checked> Traži prihvaćanje (kao i dosad — mail s gumbom za prihvat)</label>' +
+              '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-weight:700;cursor:pointer;flex-wrap:wrap;text-align:left;"><input type="radio" class="af-rev-prihvat-r" style="width:auto;flex:0 0 auto;margin:0;" name="af-rev-prihvat-' + entry.rowIndex + '" value="ne"> NE traži prihvaćanje — samo obavijest: novi cjenik vrijedi od <input type="date" class="af-rev-vrijedi" style="width:auto;flex:0 0 auto;font:inherit;padding:3px 6px;border:1px solid #c9b3b0;border-radius:6px;"></label>' +
+              '<textarea class="af-rev-obr" rows="2" placeholder="Obrazloženje u mailu (neobavezno) — ako ostane prazno, ide zadani tekst" style="display:none;width:100%;margin-top:8px;font:inherit;padding:6px 8px;border:1px solid #c9b3b0;border-radius:6px;box-sizing:border-box;"></textarea>' +
+              '<div class="af-rev-prihvat-info" style="display:none;margin-top:6px;font-size:12.5px;color:#7b1d14;font-weight:600;">Klijent dobiva obavijest bez gumba za prihvat. Nakon slanja ponuda se odmah vodi kao prihvaćena jednostrano (📑 JEDNOSTRANO) — bez podsjetnika i bez isteka.</div>' +
+            '</div>' +
             '<div class="af-slanje-primatelj-red"><label>📧 Primatelj ponude (e-mail)</label><input type="text" class="af-slanje-primatelj-input" placeholder="ime@firma.hr (više adresa odvoji zarezom)" autocomplete="off"><div class="af-slanje-primatelj-info"></div></div>' +
             '<div class="af-slanje-posalji-omot"><button type="button" class="af-slanje-btn af-slanje-posalji-btn uspjeh">📧 Pošalji ponudu firmi ' + esc(fieldVal(entry, 'Naziv tvrtke') || '—') + ' — označenim primateljima</button><div class="af-slanje-tip"></div></div>' +
             '<div class="af-slanje-progress-wrap"><div class="af-slanje-progress-track"><div class="af-slanje-progress-bar"></div></div><div class="af-slanje-progress-label"></div></div>' +
@@ -27970,6 +27982,7 @@
             if (res.status !== 'ok') { revizijaCb_.checked = !uklj; revizijaSt_.textContent = res.message || 'Spremanje nije uspjelo.'; return; }
             if (entry.fields) { entry.fields['Ponuda je revizija (admin)'] = uklj ? 'DA' : ''; }
             revizijaPonudeBedzOsvjezi_(entry);
+            try { if (typeof revPrihvatOsvjezi_ === 'function') { revPrihvatOsvjezi_(); } } catch (eRevP_) { /* v510 */ }
             revizijaSt_.textContent = uklj ? '✓ Uključeno — klikni „Pripremi direktorij” da se imena promijene.' : '✓ Isključeno — klikni „Pripremi direktorij” da se imena vrate.';
           }).catch(function() { revizijaCb_.disabled = false; revizijaCb_.checked = !uklj; revizijaSt_.textContent = 'Nema veze s poslužiteljem.'; });
         });
@@ -28678,6 +28691,7 @@
       var predlozakUrediBtn = wrap.querySelector('.af-predlozak-uredi');
       var predlozakKopirajBtn = wrap.querySelector('.af-predlozak-kopiraj');
       var predlosciLokalno = [];
+      var revBezIzBib_ = null;   // v510: predložak obavijesti iz biblioteke (ako ga Saša napravi pod tim nazivom)
       // Zadnji izrenderirani predmet/tijelo/HTML-zastavica (trideset i prvi
       // krug) — dijeli se s "Kopiraj tekst" i blokom "Slanje ponude mailom"
       // niže (ISTA closure funkcija cijele kartice), da oboje šalju TOČNO
@@ -28687,6 +28701,31 @@
       // njega), pa se čitanje iz DOM-a više ne može koristiti kao jedini
       // izvor istine.
       var zadnjiPregled_ = { predmet: '', tijelo: '', html: false, naziv: '' };
+      // v510: REVIZIJA — „traži / ne traži prihvaćanje”
+      var revPrihvatEl_ = wrap.querySelector('.af-rev-prihvat');
+      var revBezStanje_ = function() {
+        var jeRev = fieldVal(entry, 'Ponuda je revizija (admin)') === 'DA';
+        var r = revPrihvatEl_ ? revPrihvatEl_.querySelector('.af-rev-prihvat-r[value="ne"]') : null;
+        var d = revPrihvatEl_ ? revPrihvatEl_.querySelector('.af-rev-vrijedi').value : '';
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+        return { ukljuceno: !!(jeRev && r && r.checked), datum: d, datumPrikaz: m ? (m[3] + '.' + m[2] + '.' + m[1] + '.') : '', obrazlozenje: revPrihvatEl_ ? revPrihvatEl_.querySelector('.af-rev-obr').value.trim() : '' };
+      };
+      var revPrihvatOsvjezi_ = function(bezRendera) {
+        if (!revPrihvatEl_) { return; }
+        var jeRev = fieldVal(entry, 'Ponuda je revizija (admin)') === 'DA';
+        revPrihvatEl_.hidden = !jeRev;
+        var st = revBezStanje_();
+        revPrihvatEl_.querySelector('.af-rev-obr').style.display = st.ukljuceno ? '' : 'none';
+        revPrihvatEl_.querySelector('.af-rev-prihvat-info').style.display = st.ukljuceno ? '' : 'none';
+        if (!bezRendera && typeof renderPregled_ === 'function' && predlozakSelect && predlozakSelect.value) { try { renderPregled_(); } catch (eRp_) {} }
+      };
+      if (revPrihvatEl_) {
+        Array.prototype.forEach.call(revPrihvatEl_.querySelectorAll('.af-rev-prihvat-r, .af-rev-vrijedi'), function(el) { el.addEventListener('change', function() { revPrihvatOsvjezi_(); }); });
+        revPrihvatEl_.querySelector('.af-rev-vrijedi').addEventListener('input', function() { var r = revPrihvatEl_.querySelector('.af-rev-prihvat-r[value="ne"]'); if (this.value && !r.checked) { r.checked = true; } });
+        var revObrT_ = null; revPrihvatEl_.querySelector('.af-rev-obr').addEventListener('input', function() { clearTimeout(revObrT_); revObrT_ = setTimeout(function() { revPrihvatOsvjezi_(); }, 400); });
+        revPrihvatEl_.addEventListener('click', function(ev) { ev.stopPropagation(); });
+        revPrihvatOsvjezi_(true);
+      }
 
       var renderPregled_ = function() {
         var odabraniId = parseInt(predlozakSelect.value, 10);
@@ -28700,8 +28739,20 @@
         }
         predlozakUrediBtn.disabled = false;
         predlozakKopirajBtn.disabled = false;
+        var revBez_ = revBezStanje_();   // v510: revizija bez prihvaćanja → šalje se obavijest umjesto odabranog predloška
+        if (revBez_.ukljuceno) {
+          var izBibRev_ = revBezIzBib_;
+          odabrani = { rowIndex: odabrani.rowIndex, html: true, naziv: REV_BEZ_NAZIV_, predmet: (izBibRev_ && izBibRev_.predmet) || REV_BEZ_PREDMET_, sadrzaj: (izBibRev_ && izBibRev_.sadrzaj) || REV_BEZ_HTML_ };
+        }
         var predmetIzrenderiran = renderMailTekst_(odabrani.predmet, entry);
-        var tijeloIzrenderirano = renderMailTekst_(odabrani.sadrzaj, entry, { ubaciTestKalk: !!odabrani.html });
+        var tijeloIzrenderirano = renderMailTekst_(odabrani.sadrzaj, entry, { ubaciTestKalk: !!odabrani.html && !revBez_.ukljuceno });
+        if (revBez_.ukljuceno) {
+          var revTag_ = function(t, html) {
+            var obr = revBez_.obrazlozenje ? (html ? esc(revBez_.obrazlozenje).replace(/\r?\n/g, '<br>') : revBez_.obrazlozenje) : REV_BEZ_OBR_;
+            return String(t || '').replace(/\{\{VRIJEDI_OD\}\}/g, revBez_.datumPrikaz || '[datum]').replace(/\{\{DATUM_PRIMJENE\}\}/g, revBez_.datumPrikaz || '[datum]').replace(/\{\{OBRAZLOZENJE\}\}/g, obr);
+          };
+          predmetIzrenderiran = revTag_(predmetIzrenderiran, false); tijeloIzrenderirano = revTag_(tijeloIzrenderirano, true);
+        }
         // `naziv` (22.9.2026.) — ide u Evidenciju slanja ("koji predložak je
         // poslan"), vidi napomenu uz adminPosaljiPonudaMail/zabiljeziEvidencijuSlanja_ u InTime_Code.gs.
         zadnjiPregled_ = { predmet: predmetIzrenderiran, tijelo: tijeloIzrenderirano, html: !!odabrani.html, naziv: odabrani.naziv || '' };
@@ -28754,6 +28805,8 @@
         // panel "Pošalji zahtjev za Online Booking" niže u ovoj funkciji);
         // ovaj izbornik ih ne smije prikazati.
         predlosciLokalno = (predlosci || []).filter(function(p) { return (p.kategorija || 'ponuda') === 'ponuda'; });
+        revBezIzBib_ = predlosciLokalno.filter(function(p) { return String(p.naziv || '').trim() === REV_BEZ_NAZIV_ && p.html; })[0] || null;   // v510
+        predlosciLokalno = predlosciLokalno.filter(function(p) { return String(p.naziv || '').trim() !== REV_BEZ_NAZIV_; });
         // Otvorena ponuda (v182): kartica otvorene ponude nudi SAMO predloške "Otvorena ponuda …" (imaju gumb za prihvat i upitnik),
         // a obične kartice ponude ih ne prikazuju.
         predlosciLokalno = predlosciLokalno.filter(function(p) { var otvP = /^Otvorena ponuda/i.test(p.naziv || ''); return entry.otvorena ? otvP : !otvP; });
@@ -29259,6 +29312,9 @@
             slanjePostaviStatus_('Nijedna adresa nije označena u popisu "Mail adrese za ponudu" iznad.', 'error');
             return;
           }
+          var revBezSl_ = revBezStanje_();   // v510
+          if (revBezSl_.ukljuceno && !revBezSl_.datumPrikaz) { slanjePostaviStatus_('Revizija bez prihvaćanja: upiši datum od kojeg vrijedi novi cjenik.', 'error'); return; }
+          if (revBezSl_.ukljuceno) { try { renderPregled_(); } catch (eRs_) {} }
           var tekstProvjera = dohvatiTekstZaSlanje_();
           if (!tekstProvjera.tijelo.trim()) {
             slanjePostaviStatus_('Nema teksta za slanje — odaberi predložak iznad.', 'error');
@@ -29279,7 +29335,7 @@
           }
           var kopijaSebi = !!(slanjeKopijaCb && slanjeKopijaCb.checked);
           var prilNaz_ = prilogNazivi_();
-          if (!confirm('KLIJENT: ' + (fieldVal(entry, 'Naziv tvrtke') || '—') + (fieldVal(entry, 'Šifra ponude (admin)') ? ('\nŠifra ponude: ' + fieldVal(entry, 'Šifra ponude (admin)')) : '') + '\n\nPoslati ponudu na ' + primatelji.length + ' adres' + (primatelji.length === 1 ? 'u' : 'e') + '?\n\n' + primatelji.join('\n') + (kopijaSebi ? '\n\n(+ kopija na administratorski mail: ' + ADMIN_MAIL_KOPIJE_ + ')' : '') + (prilNaz_.length ? '\n\n📧 Prilozi maila (' + prilNaz_.length + '):\n' + prilNaz_.join('\n') : '\n\nBez fizičkih priloga — samo poveznice (Drive).'))) { return; }
+          if (!confirm('KLIJENT: ' + (fieldVal(entry, 'Naziv tvrtke') || '—') + (fieldVal(entry, 'Šifra ponude (admin)') ? ('\nŠifra ponude: ' + fieldVal(entry, 'Šifra ponude (admin)')) : '') + (revBezSl_.ukljuceno ? ('\n\n📑 REVIZIJA BEZ PRIHVAĆANJA — klijent dobiva samo obavijest, novi cjenik vrijedi od ' + revBezSl_.datumPrikaz + ' Ponuda se odmah vodi kao prihvaćena jednostrano.') : '') + '\n\nPoslati ponudu na ' + primatelji.length + ' adres' + (primatelji.length === 1 ? 'u' : 'e') + '?\n\n' + primatelji.join('\n') + (kopijaSebi ? '\n\n(+ kopija na administratorski mail: ' + ADMIN_MAIL_KOPIJE_ + ')' : '') + (prilNaz_.length ? '\n\n📧 Prilozi maila (' + prilNaz_.length + '):\n' + prilNaz_.join('\n') : '\n\nBez fizičkih priloga — samo poveznice (Drive).'))) { return; }
           slanjeTestBtn.disabled = true;
           slanjePosaljiBtn.disabled = true;
           slanjePostaviStatus_('Provjera direktorija dokumenata…', null);
@@ -29324,6 +29380,14 @@
               zatvoriPaljbu_();
               if (handleAuthError(res)) { return; }
               azurirajOsiguracSlanja_();
+              if (res.status === 'ok' && revBezSl_.ukljuceno) {   // v510: revizija bez prihvaćanja → odmah „prihvaćeno jednostrano”
+                setTimeout(function() {
+                  gasCall({ action: 'adminPrihvatiUImeKlijenta', token: adminToken, rowIndex: entry.rowIndex, imeOsobe: '', funkcijaOsobe: 'JEDNOSTRANA REVIZIJA — klijent ne mora prihvatiti · vrijedi od ' + revBezSl_.datumPrikaz, bezPunogUpitnika: true }).then(function(rj) {
+                    if (rj && rj.status === 'ok') { slanjePostaviStatus_('✓ Obavijest je poslana. 📑 Revizija se vodi kao prihvaćena jednostrano (' + rj.datum + '), vrijedi od ' + revBezSl_.datumPrikaz, 'ok'); setTimeout(function() { try { loadEntries(); } catch (eL_) {} try { otvStanje_.lista = null; } catch (eO_) {} }, 1500); }
+                    else { slanjePostaviStatus_('Obavijest JE poslana, ali oznaka „jednostrano” nije upisana: ' + ((rj && rj.message) || 'greška') + ' — klikni „✍ Prihvati u ime klijenta” i označi jednostranu reviziju.', 'error'); }
+                  }).catch(function() { slanjePostaviStatus_('Obavijest JE poslana, ali oznaka „jednostrano” nije upisana (nema veze) — klikni „✍ Prihvati u ime klijenta” i označi jednostranu reviziju.', 'error'); });
+                }, 1200);
+              }
               if (res.status === 'ok') {
                 // ISPRAVAK (22.9.2026., deveti krug — TTD bug; nadograđeno
                 // 23.9.2026.): server "Datum slanja aktivne ponude" postavlja
