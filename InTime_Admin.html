@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v508';
+  var PANTHER_VERZIJA_ = 'v509';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -20156,9 +20156,40 @@
       // OIB → sudski registar (isto kao u Pismima): kad je OIB potpun, naziv firme se popuni sam (samo ako je prazan)
       var oibZadnji = '';
       function oibStatus(t, greska) { var el = $('ov-oib-status'); el.textContent = t || ''; el.style.color = greska ? '#c0392b' : '#4a5a57'; }
+      // v509: upozorenje čim je OIB upisan — firma već postoji u sustavu (zainteresirani, ponude, klijenti, arhiva, otvorene ponude)
+      function ovOibPostojeci(oib) {
+        oib = String(oib || '').replace(/\D/g, '');
+        if (oib.length !== 11) { return []; }
+        return (allEntries || []).filter(function(e) { return String(fieldVal(e, 'OIB') || fieldVal(e, 'OIB poslovnog subjekta') || '').replace(/\D/g, '') === oib; })
+          .map(function(e) { var g = kpGdje_(e); return { e: e, g: g, naziv: fieldVal(e, 'Naziv tvrtke') || fieldVal(e, 'Naziv poslovnog subjekta') || '', broj: fieldVal(e, 'Šifra ponude (admin)') || fieldVal(e, 'Broj') || '', datum: String(fieldVal(e, 'Timestamp') || '').split(' ')[0] }; });
+      }
+      function ovOibUpozorenje() {
+        var oib = $('ov-oib').value, box = $('ov-oib-upoz');
+        if (!box) {
+          box = document.createElement('div'); box.id = 'ov-oib-upoz';
+          box.style.cssText = 'margin:10px 0 4px;padding:10px 12px;border:2px solid #c0392b;border-radius:10px;background:#fdecea;color:#7b1d14;font-weight:700;line-height:1.5;';
+          var mr = $('ov-oib').closest('.ov-mreza'); mr.parentNode.insertBefore(box, mr.nextSibling);
+          box.addEventListener('click', function(ev) {
+            var b = ev.target.closest('[data-ov-idi]'); if (!b) { return; }
+            var tab = b.getAttribute('data-ov-idi');
+            if (searchFilterState[tab]) { searchFilterState[tab].q = b.getAttribute('data-oib'); }
+            kpIdiNaKarticu_(tab);
+          });
+        }
+        var l = ovOibPostojeci(oib);
+        if (!l.length) { box.hidden = true; box.innerHTML = ''; return l; }
+        box.hidden = false;
+        box.innerHTML = '⚠ Ova firma je VEĆ u sustavu — provjeri prije nego što šalješ otvorenu ponudu:' + l.map(function(x) {
+          return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-weight:600;"><span style="background:' + x.g.boja + ';color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;">' + esc(x.g.t) + '</span>' +
+            '<span>' + esc(x.naziv || '(bez naziva)') + (x.broj ? ' · ' + esc(x.broj) : '') + (x.datum ? ' · upisano ' + esc(x.datum) : '') + '</span>' +
+            '<button type="button" data-ov-idi="' + esc(x.g.tab) + '" data-oib="' + esc(oib) + '" style="border:2px solid #7b1d14;background:#fff;color:#7b1d14;border-radius:8px;padding:3px 10px;font:inherit;font-weight:800;cursor:pointer;">Otvori tamo →</button></div>';
+        }).join('');
+        return l;
+      }
       $('ov-oib').addEventListener('input', function() {
         this.value = this.value.replace(/\D/g, '').slice(0, 11);
         var oib = this.value;
+        ovOibUpozorenje();
         if (oib.length !== 11) { oibZadnji = ''; oibStatus(''); return; }
         if (!otvOibOk_(oib)) { oibStatus('OIB nije ispravan (kontrolna znamenka).', true); return; }
         if (oib === oibZadnji) { return; }
@@ -20190,6 +20221,10 @@
         if (!p.grad) { status('Upiši grad (treba za imenovanje direktorija i dokumenata ponude).', true); return; }
         if (!otvOibOk_(p.oib)) { status('OIB nije ispravan (11 znamenki, kontrolna znamenka).', true); return; }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.primatelj)) { status('Mail nije ispravan.', true); return; }
+        if (!potvrdjenoDuplikat) {   // v509: firma već postoji izvan otvorenih ponuda → traži izričitu potvrdu
+          var post_ = ovOibPostojeci(p.oib).filter(function(x) { return x.g.tab !== 'Otvorene'; });
+          if (post_.length && !window.confirm('Ova firma je VEĆ u sustavu: ' + post_.map(function(x) { return x.g.t; }).filter(function(t, i, a) { return a.indexOf(t) === i; }).join(', ') + '.\n\nSvejedno stvoriti novu otvorenu ponudu?')) { status('Nije stvoreno — firma već postoji u sustavu.', true); return; }
+        }
         var b = $('ov-stvori'); b.disabled = true; status('Stvaram…');
         otvPoziv_('otvPonudeSpremi', { ponuda: p }).then(function(res) {
           b.disabled = false;
@@ -20252,7 +20287,7 @@
         var n = ovNacrti[parseInt(b.getAttribute('data-i'), 10)]; if (!n) { return; }
         if (b.getAttribute('data-nacrt-a') === 'ucitaj') {
           Object.keys(OV_POLJA).forEach(function(k) { if (k === 'izvorKontakta') { izvorPostavi_($(OV_POLJA[k]), n[k] || ''); } else { $(OV_POLJA[k]).value = n[k] || ''; } });
-          oibZadnji = $('ov-oib').value; oibStatus('');
+          oibZadnji = $('ov-oib').value; oibStatus(''); ovOibUpozorenje();
           ovNacrtId = n.id; ovNacrtIscrtaj(); status('Nacrt učitan u obrazac (nije poslano).'); $('ov-broj').scrollIntoView({ behavior: 'smooth', block: 'center' });
         } else if (window.confirm('Obrisati spremljeni nacrt „' + (n.naziv || n.broj || n.oib || 'bez naziva') + '“?')) {
           otvPoziv_('adminPonudaNacrtBrisi', { id: n.id }).then(function(res) { if (res.status === 'ok') { if (ovNacrtId === n.id) { ovNacrtId = null; } status('Nacrt obrisan.'); ovNacrtOsvjezi(); } else { status(res.message || 'Brisanje nije uspjelo.', true); } }).catch(function() {});
