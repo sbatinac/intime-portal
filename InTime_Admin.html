@@ -3266,6 +3266,7 @@
         <button type="button" class="btn btn-small" id="bulk-pdf-btn" style="background:#4d148c;border-color:#4d148c;color:#fff;" onclick="bulkPdfPopis_()" hidden>📄 PDF popis (firma, OIB, broj ponude)</button>
         <button type="button" class="btn btn-small" id="bulk-arh-pismo-btn" style="background:#4d148c;border-color:#4d148c;color:#fff;" onclick="bulkArhivaPismo_()" hidden>✉ Pošalji pismo namjere</button>
         <button type="button" class="btn btn-small" id="bulk-arh-vrati-btn" style="background:#0b7a4b;border-color:#0b7a4b;color:#fff;" onclick="bulkArhivaVrati_()" hidden>♻ Vrati iz arhive</button>
+        <button type="button" class="btn btn-small" id="bulk-klijenti-btn" style="background:#b8860b;border-color:#b8860b;color:#fff;" onclick="bulkUKlijente_()" hidden>⚡ Prebaci u klijente (bez uvjeta)</button>
         <button type="button" class="btn btn-small" id="bulk-arhiva-btn" style="background:#6b4f2a;border-color:#6b4f2a;color:#fff;" onclick="bulkUArhivu_()" hidden>🗄 Prebaci u arhivu</button>
         <button type="button" class="btn btn-danger btn-small" onclick="startBulkDelete()">Obriši odabrano</button>
       </div>
@@ -3970,7 +3971,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v516';
+  var PANTHER_VERZIJA_ = 'v517';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -32346,6 +32347,7 @@
     var bpB_ = document.getElementById('bulk-produzi-btn'); if (bpB_) { bpB_.hidden = !naPonudama_; }
     var bpdfB_ = document.getElementById('bulk-pdf-btn'); if (bpdfB_) { bpdfB_.hidden = !(activeTab === 'Ponude' || activeTab === 'Otvorene'); }   // v490
     var baB_ = document.getElementById('bulk-arhiva-btn'); if (baB_) { baB_.hidden = !naPonudama_; }
+    var bklB_ = document.getElementById('bulk-klijenti-btn'); if (bklB_) { bklB_.hidden = !(activeTab === 'Ponude' || activeTab === 'Otvorene'); }   // v517
     ['bulk-arh-pismo-btn', 'bulk-arh-vrati-btn'].forEach(function(id) { var b = document.getElementById(id); if (b) { b.hidden = (activeTab !== 'Arhiva'); } });   // v501
     var bpsB_ = document.getElementById('bulk-pods-btn'); if (bpsB_) { bpsB_.hidden = !naPonudama_; }
     var bkB_ = document.getElementById('bulk-kratki-btn'); if (bkB_) { bkB_.hidden = !(activeTab === 'Otvorene' || (activeTab === 'Intrix' && naPonudama_)); }
@@ -32508,6 +32510,26 @@
     if (rez.lose.length) { t += '\n✗ Nije uspjelo: ' + rez.lose.length + '\n' + rez.lose.map(function(x) { return '  • ' + ime(x[0]) + ' — ' + x[1]; }).join('\n'); }
     if (preskoceno.length) { t += '\n↷ Preskočeno: ' + preskoceno.length + '\n' + preskoceno.map(function(x) { return '  • ' + ime(x[0]) + ' — ' + x[1]; }).join('\n'); }
     alert(t);
+  }
+  // v517: skupno „⚡ Prebaci u klijente (bez uvjeta)” — označene ponude / otvorene ponude idu ravno u Nove klijente (bez TM, OB, mailova…), uz admin lozinku
+  function bulkUKlijente_() {
+    var sve = bulkOdabraneP_(), preskoceno = [], lista = [];
+    sve.forEach(function(e) {
+      if (jeOtvorenKlijent(e)) { preskoceno.push([e, 'već je klijent']); return; }
+      if (jeArhiva(e)) { preskoceno.push([e, 'u arhivi je']); return; }
+      lista.push(e);
+    });
+    if (!lista.length) { bulkSazetak_('Ništa za prebaciti u klijente.', { ok: [], lose: [] }, preskoceno); return; }
+    var imena = lista.slice(0, 8).map(function(e) { return fieldVal(e, 'Naziv tvrtke') || ('redak ' + e.rowIndex); }).join(', ') + (lista.length > 8 ? ' … i još ' + (lista.length - 8) : '');
+    var opis = 'Odabrano: ' + lista.length + ' — prebacuje se ODMAH u karticu „Novi klijenti”, BEZ provjere uvjeta (TM broj, OB podaci, vrijeme prikupa, mailovi). Firme: ' + imena + ' —' + (preskoceno.length ? ' ' + preskoceno.length + ' se preskače;' : '') + ' podatke dopunjuješ kasnije na kartici klijenta.';
+    openAdminPasswordConfirmModal('⚡ Prebacivanje u nove klijente (' + lista.length + ')', opis + ' Za potvrdu unesite admin lozinku.', function() {
+      var dat = formatirajDatumOtvaranjaKlijenta_(new Date());
+      bulkRedom_(lista, function(e) { return gasCall({ action: 'adminUpdateFields', token: adminToken, rowIndex: e.rowIndex, fields: { datum_otvaranja: dat } }); }, document.getElementById('bulk-klijenti-btn'), 'Prebacujem').then(function(rez) {
+        rez.ok.forEach(function(x) { x[0].fields['Datum otvaranja klijenta u sustavu (admin)'] = dat; });
+        clearSelection(); try { otvStanje_.lista = null; } catch (eO_) {} try { loadAll(); } catch (eL) {}
+        bulkSazetak_('⚡ Prebacivanje u nove klijente gotovo.', rez, preskoceno);
+      });
+    });
   }
   function bulkUArhivu_() {
     var sve = bulkOdabraneP_(), preskoceno = [], lista = [];
