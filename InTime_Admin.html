@@ -3971,7 +3971,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v517';
+  var PANTHER_VERZIJA_ = 'v518';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -24713,6 +24713,9 @@
     // fallback vrijednost). Provjera se ponavlja BEZ ponovnog učitavanja
     // kartice čim se zadnje od ova 3 polja potvrdi — vidi obGuardRecheck_
     // niže u ovoj funkciji.
+    // v518: RUČNA PONUDA (poslana izvan Panthera) — obavijesti se šalju neovisno jedna o drugoj, po Sašinom izboru
+    var rucnaJe_ = function() { if (fieldVal(entry, 'Ručna ponuda (admin)')) { return true; } try { return localStorage.getItem('panther_rucna_' + entry.rowIndex) === '1'; } catch (eLs_) { return false; } };
+    var rucnaPon_ = rucnaJe_();
     var obGuardTmBroj_ = !!fieldVal(entry, 'Identifikacijski TM broj klijenta (admin)');
     var obGuardEmail_ = !!fieldVal(entry, 'OB korisničko ime (admin)');
     var obGuardZadnjeVrijeme_ = !!zadnjeVrijemeUnosaAdmin;
@@ -24735,13 +24738,13 @@
     var kredGuardPassword_ = !!fieldVal(entry, 'OB lozinka (admin)');
     // v411: kod REVIZIJE (postojeći klijent) mail za OB zahtjev se ne šalje — nije uvjet
     var kredRevizija_ = fieldVal(entry, 'Ponuda je revizija (admin)') === 'DA';
-    var kredGuardObPoslan_ = kredRevizija_ || !!fieldVal(entry, 'Datum slanja zahtjeva za OB (admin)');
+    var kredGuardObPoslan_ = kredRevizija_ || rucnaPon_ || !!fieldVal(entry, 'Datum slanja zahtjeva za OB (admin)');
     var kredGuardSveOtkljucano_ = kredGuardUsername_ && kredGuardPassword_ && kredGuardObPoslan_;
     var kredGuardStavke_ = [
       { ok: kredGuardUsername_, naziv: 'OB korisničko ime potvrđeno' },
       { ok: kredGuardPassword_, naziv: 'OB lozinka potvrđena' }
     ];
-    if (!kredRevizija_) { kredGuardStavke_.push({ ok: kredGuardObPoslan_, naziv: 'Mail za OB zahtjev poslan' }); }
+    if (!kredRevizija_ && !rucnaPon_) { kredGuardStavke_.push({ ok: kredGuardObPoslan_, naziv: 'Mail za OB zahtjev poslan' }); }
     var kredGuardListaHtml_ = kredGuardStavke_.map(function(s) {
       return '<span class="af-kred-guard-stavka' + (s.ok ? ' ok' : '') + '">' + (s.ok ? '✓' : '✕') + ' ' + esc(s.naziv) + '</span>';
     }).join('');
@@ -24764,7 +24767,7 @@
     // kad JE zeleni poslan), pa mu ne treba zasebna provjera.
     var poslGuardKartaPotvrdjena_ = !!(fieldVal(entry, 'Karta prikupa - lat (admin)') && fieldVal(entry, 'Karta prikupa - lon (admin)'));
     // v500 (Saša, 25.11.2026.): karta prikupa više NIJE uvjet za slanje obavijesti poslovnicama — bez karte mail ide bez slike.
-    var poslGuardSveOtkljucano_ = poslGuardKlijentPristupPoslan_;
+    var poslGuardSveOtkljucano_ = poslGuardKlijentPristupPoslan_ || rucnaPon_;
     var poslGuardStavke_ = [
       { ok: poslGuardKlijentPristupPoslan_, naziv: 'Mail s pristupnim podacima poslan klijentu' }
     ];
@@ -24780,14 +24783,33 @@
     // SAMOM slanju zelenog (ADMIN_ONLY_FIELDS.datum_slanja_poslovnice_obavijest,
     // upisuje adminPosaljiPoslovniceObavijestMail u InTime_Code.gs).
     var svepGuardPoslovniceObavijestPoslan_ = !!fieldVal(entry, 'Datum slanja obavijesti nadležnim poslovnicama (admin)');
-    var svepGuardOtkljucano_ = svepGuardPoslovniceObavijestPoslan_;
+    var svepGuardOtkljucano_ = svepGuardPoslovniceObavijestPoslan_ || rucnaPon_;
     var svepGuardStavke_ = [
       { ok: svepGuardPoslovniceObavijestPoslan_, naziv: 'Obavijest nadležnim poslovnicama poslana' }
     ];
     var svepGuardListaHtml_ = svepGuardStavke_.map(function(s) {
       return '<span class="af-svep-guard-stavka' + (s.ok ? ' ok' : '') + '">' + (s.ok ? '✓' : '✕') + ' ' + esc(s.naziv) + '</span>';
     }).join('');
-    wrap.innerHTML =
+    var rucnaPanelHtml_ = (vecUPonudiSad && !vecOtvorenSad && !jeArhiva(entry)) ? (
+      '<div class="af-rucna" style="margin:0 0 14px;padding:10px 14px;border:2px solid #b8860b;border-radius:12px;background:#fffaf0;">' +
+        '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-weight:800;color:#8a6508;cursor:pointer;"><input type="checkbox" class="af-rucna-cb" style="width:auto;flex:0 0 auto;margin:0;"' + (rucnaPon_ ? ' checked' : '') + '> ✍ RUČNA PONUDA — ponudu šaljem sam, izvan Panthera (Outlook)</label>' +
+        '<div class="af-rucna-tijelo"' + (rucnaPon_ ? '' : ' hidden') + ' style="margin-top:10px;">' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">' +
+            '<div><label style="font-weight:700;">Broj ponude</label><input type="text" class="af-rucna-sifra" placeholder="npr. 4567-26-SB" value="' + esc(fieldVal(entry, 'Šifra ponude (admin)')) + '"></div>' +
+            '<div><label style="font-weight:700;">TM broj</label><input type="text" class="af-rucna-tm" value="' + esc(fieldVal(entry, 'Identifikacijski TM broj klijenta (admin)')) + '"></div>' +
+            '<div><label style="font-weight:700;">Online Booking — korisničko ime</label><input type="text" class="af-rucna-obu" value="' + esc(fieldVal(entry, 'OB korisničko ime (admin)')) + '"></div>' +
+            '<div><label style="font-weight:700;">Online Booking — lozinka</label><input type="text" class="af-rucna-obp" autocomplete="off" value="' + esc(fieldVal(entry, 'OB lozinka (admin)')) + '"></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">' +
+            '<button type="button" class="btn af-rucna-spremi" style="background:#0e7c86;color:#fff;border:0;font-weight:800;">Spremi</button>' +
+            '<button type="button" class="btn af-rucna-prebaci" style="background:#b8860b;color:#fff;border:0;font-weight:800;">⚡ Spremi i prebaci u klijente</button>' +
+            '<span class="af-rucna-st" style="font-weight:700;"></span>' +
+          '</div>' +
+          '<div style="margin-top:12px;font-weight:800;color:#8a6508;">Obavijesti — šalješ samo one koje želiš (nijedna nije obavezna):</div>' +
+          '<div class="af-rucna-obav" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"></div>' +
+        '</div>' +
+      '</div>') : '';
+    wrap.innerHTML = rucnaPanelHtml_ +
       '<div class="af-puni-blok"' + (prikaziPuniBlok ? '' : ' style="display:none"') + '>' +
       '<h3>Podaci koje popunjava In Time — sastavljanje ponude</h3>' +
       '<div class="admin-fields-grid">' +
@@ -26362,7 +26384,7 @@
       var blok = wrap.querySelector('.af-kred-mail-blok');
       if (!blok || !blok.classList.contains('locked')) { return; }
       var rev_ = fieldVal(entry, 'Ponuda je revizija (admin)') === 'DA';
-      var st_ = [!!fieldVal(entry, 'OB korisničko ime (admin)'), !!fieldVal(entry, 'OB lozinka (admin)'), rev_ || !!fieldVal(entry, 'Datum slanja zahtjeva za OB (admin)')];
+      var st_ = [!!fieldVal(entry, 'OB korisničko ime (admin)'), !!fieldVal(entry, 'OB lozinka (admin)'), rev_ || rucnaJe_() || !!fieldVal(entry, 'Datum slanja zahtjeva za OB (admin)')];
       // v411: ✓/✕ u popisu uvjeta osvježava se odmah (prije je ostajao ✕ dok se kartica ne otvori ponovno)
       try {
         var hint_ = blok.parentNode && blok.parentNode.querySelector('.af-kred-guard-hint');
@@ -26392,7 +26414,7 @@
       // Drugi uvjet (2.10.2026.) — vidi napomenu uz poslGuardKartaPotvrdjena_
       // prije wrap.innerHTML. Pozvano i iz karta-prikupa uspjeh handlera niže.
       var kartaOk = !!(fieldVal(entry, 'Karta prikupa - lat (admin)') && fieldVal(entry, 'Karta prikupa - lon (admin)'));
-      if (!poslano) { return; }   // v500: karta više nije uvjet
+      if (!poslano && !rucnaJe_()) { return; }   // v500: karta više nije uvjet; v518: ručna ponuda otključava
       blok.classList.remove('locked');
       var lockIcon = blok.querySelector('.af-posl-guard-lock');
       if (lockIcon) { lockIcon.outerHTML = '<span class="chevron">▾</span>'; }
@@ -26411,7 +26433,7 @@
       var blok = wrap.querySelector('.af-svep-mail-blok');
       if (!blok || !blok.classList.contains('locked')) { return; }
       var poslano = !!fieldVal(entry, 'Datum slanja obavijesti nadležnim poslovnicama (admin)');
-      if (!poslano) { return; }
+      if (!poslano && !rucnaJe_()) { return; }
       blok.classList.remove('locked');
       var lockIcon = blok.querySelector('.af-svep-guard-lock');
       if (lockIcon) { lockIcon.outerHTML = '<span class="chevron">▾</span>'; }
@@ -26737,6 +26759,81 @@
     // klijent naveo u upitniku). Ako nešto od toga nedostaje, klik na gumb
     // NE otvara dvostruku zaštitu/prebacivanje — samo javi (alert) što točno
     // nedostaje, isto kao što je Saša opisao ("kaže da to nije zadovoljeno").
+    // v518: RUČNA PONUDA — brzi unos (broj ponude, TM, OB), obavijesti po izboru, prebacivanje u klijente
+    (function() {
+      var rp = wrap.querySelector('.af-rucna'); if (!rp) { return; }
+      var cb = rp.querySelector('.af-rucna-cb'), tijelo = rp.querySelector('.af-rucna-tijelo'), st = rp.querySelector('.af-rucna-st'), obav = rp.querySelector('.af-rucna-obav');
+      rp.addEventListener('click', function(ev) { ev.stopPropagation(); });
+      var OBAV = [
+        { n: '📨 Zahtjev za Online Booking', sel: '.af-ob-mail-blok', dat: 'Datum slanja zahtjeva za OB (admin)' },
+        { n: '🔑 Pristupni podaci klijentu', sel: '.af-kred-mail-blok', dat: 'Datum slanja maila klijentu s pristupnim podacima (admin)' },
+        { n: '📨 Obavijest nadležnim poslovnicama', sel: '.af-posl-mail-blok', dat: 'Datum slanja obavijesti nadležnim poslovnicama (admin)' },
+        { n: '📣 Obavijest SVIM poslovnicama', sel: '.af-svep-mail-blok', dat: 'Datum slanja obavijesti svim poslovnicama (admin)' }
+      ];
+      var rechecks = function() { [obGuardRecheck_, kredGuardRecheck_, poslGuardRecheck_, svepGuardRecheck_].forEach(function(f) { try { f(); } catch (eR_) {} }); };
+      var crtajObav = function() {
+        obav.innerHTML = OBAV.map(function(o, i) {
+          var d = fieldVal(entry, o.dat), blok = wrap.querySelector(o.sel), zaklj = blok && blok.classList.contains('locked');
+          return '<button type="button" data-i="' + i + '" style="border:2px solid ' + (d ? '#0b7a4b' : '#8a6508') + ';background:' + (d ? '#e3f4ea' : '#fff') + ';color:' + (d ? '#0b7a4b' : '#8a6508') + ';border-radius:999px;padding:5px 12px;font:inherit;font-weight:800;cursor:pointer;" title="' + (d ? 'Poslano ' + esc(d) : (zaklj ? 'Još zaključano — nedostaju podaci za taj mail' : 'Klik otvara taj mail niže na kartici')) + '">' + esc(o.n) + (d ? ' ✓ poslano' : (zaklj ? ' 🔒' : ' →')) + '</button>';
+        }).join('');
+      };
+      obav.addEventListener('click', function(ev) {
+        var b = ev.target.closest('[data-i]'); if (!b) { return; }
+        var o = OBAV[parseInt(b.getAttribute('data-i'), 10)], blok = wrap.querySelector(o.sel);
+        if (!blok) { st.style.color = '#a93226'; st.textContent = 'Taj mail nije dostupan na ovoj kartici.'; return; }
+        rechecks();
+        try { blok.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (eSv_) { blok.scrollIntoView(); }
+        if (blok.classList.contains('locked')) { st.style.color = '#a93226'; st.textContent = 'Taj mail je još zaključan — pogledaj uz njega što nedostaje (npr. TM broj ili OB podaci).'; }
+        else { var tij = blok.nextElementSibling; if (tij && (tij.hidden || getComputedStyle(tij).display === 'none')) { try { blok.click(); } catch (eBk_) {} } }
+      });
+      var postaviZastavicu = function(ukl) {
+        try { if (ukl) { localStorage.setItem('panther_rucna_' + entry.rowIndex, '1'); } else { localStorage.removeItem('panther_rucna_' + entry.rowIndex); } } catch (eLs2_) {}
+        entry.fields['Ručna ponuda (admin)'] = ukl ? formatirajSadaHr_() : '';
+        gasCall({ action: 'adminUpdateFields', token: adminToken, rowIndex: entry.rowIndex, fields: { rucna_ponuda: entry.fields['Ručna ponuda (admin)'] } }).catch(function() {});
+      };
+      cb.addEventListener('change', function() { tijelo.hidden = !cb.checked; postaviZastavicu(cb.checked); if (cb.checked) { rechecks(); crtajObav(); } });
+      var POLJA = [
+        { k: 'sifra_ponude', l: 'Šifra ponude (admin)', el: rp.querySelector('.af-rucna-sifra'), glavni: '.af-sifra-ponude' },
+        { k: 'identifikacijski_tm_broj', l: 'Identifikacijski TM broj klijenta (admin)', el: rp.querySelector('.af-rucna-tm'), glavni: '.af-tm-broj' },
+        { k: 'ob_username', l: 'OB korisničko ime (admin)', el: rp.querySelector('.af-rucna-obu'), glavni: '.af-username' },
+        { k: 'ob_password', l: 'OB lozinka (admin)', el: rp.querySelector('.af-rucna-obp'), glavni: '.af-password' }
+      ];
+      var spremi = function() {
+        var fields = {}, ima = false;
+        POLJA.forEach(function(p) { var v = p.el.value.trim(); if (v !== String(fieldVal(entry, p.l) || '').trim()) { fields[p.k] = v; ima = true; } });
+        if (!ima) { return Promise.resolve({ status: 'ok', bezPromjene: true }); }
+        st.style.color = '#1f2d3d'; st.textContent = 'Spremam…';
+        return gasCall({ action: 'adminUpdateFields', token: adminToken, rowIndex: entry.rowIndex, fields: fields }).then(function(res) {
+          if (handleAuthError(res)) { return { status: 'error', message: 'Sesija je istekla.' }; }
+          if (res && res.status === 'ok') {
+            POLJA.forEach(function(p) { if (Object.prototype.hasOwnProperty.call(fields, p.k)) { entry.fields[p.l] = fields[p.k]; var g = wrap.querySelector(p.glavni); if (g) { g.value = fields[p.k]; } } });
+            rechecks(); crtajObav();
+          }
+          return res;
+        });
+      };
+      rp.querySelector('.af-rucna-spremi').addEventListener('click', function() {
+        spremi().then(function(res) { if (res && res.status === 'ok') { st.style.color = '#0b7a4b'; st.textContent = res.bezPromjene ? 'Nema promjena.' : '✓ Spremljeno.'; } else { st.style.color = '#a93226'; st.textContent = (res && res.message) || 'Spremanje nije uspjelo.'; } })
+          .catch(function() { st.style.color = '#a93226'; st.textContent = 'Nema veze s poslužiteljem.'; });
+      });
+      rp.querySelector('.af-rucna-prebaci').addEventListener('click', function() {
+        if (!rp.querySelector('.af-rucna-sifra').value.trim() && !confirm('Broj ponude nije upisan.\n\nSvejedno prebaciti u klijente?')) { return; }
+        openAdminPasswordConfirmModal('⚡ Ručna ponuda — prebacivanje u nove klijente', 'Upisani podaci se spremaju i klijent ODMAH ide u karticu "Novi klijenti", bez provjere ostalih uvjeta. Obavijesti koje nisi poslao možeš poslati i kasnije s kartice klijenta. Za potvrdu unesite admin lozinku.', function() {
+          spremi().then(function(res) {
+            if (!res || res.status !== 'ok') { st.style.color = '#a93226'; st.textContent = (res && res.message) || 'Spremanje nije uspjelo — nije prebačeno.'; return; }
+            var f_ = formatirajDatumOtvaranjaKlijenta_(new Date());
+            st.style.color = '#1f2d3d'; st.textContent = 'Prebacujem u klijente…';
+            return gasCall({ action: 'adminUpdateFields', token: adminToken, rowIndex: entry.rowIndex, fields: { datum_otvaranja: f_ } }).then(function(r2) {
+              if (handleAuthError(r2)) { return; }
+              if (r2 && r2.status === 'ok') { st.style.color = '#0b7a4b'; st.textContent = '⚡ Prebačeno u nove klijente ' + f_ + '.'; entry.fields['Datum otvaranja klijenta u sustavu (admin)'] = f_; try { otvStanje_.lista = null; } catch (eO_) {} loadAll(); }
+              else { st.style.color = '#a93226'; st.textContent = (r2 && r2.message) || 'Prebacivanje nije uspjelo.'; }
+            });
+          }).catch(function() { st.style.color = '#a93226'; st.textContent = 'Nema veze s poslužiteljem.'; });
+        });
+      });
+      crtajObav();
+      setTimeout(function() { rechecks(); crtajObav(); }, 1500);
+    })();
     // v516: „⚡ Prebaci ODMAH (bez uvjeta)” — zaobilazi sve uvjete (TM, OB, vrijeme prikupa, mailovi); samo popis što nedostaje + admin lozinka
     var prebaciOdmahBtn_ = wrap.querySelector('.btn-prebaci-klijent-odmah');
     if (prebaciOdmahBtn_) {

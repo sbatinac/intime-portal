@@ -9841,6 +9841,7 @@ var ADMIN_ONLY_FIELDS = {
   intrix_odobren: 'INTRIX odobren (admin)',
   napomena_kartica: 'Napomena na kartici (admin)',
   privici_mail_json: 'Privici uz mail pristupa (admin, JSON)',
+  rucna_ponuda: 'Ručna ponuda (admin)',   // v518: ponuda poslana izvan Panthera — obavijesti se šalju neovisno, po izboru
   kr_pismo: 'Kratki upitnik iz pisma - popunjen (admin)',   // v507: klijent je iz pisma namjere popunio KRATKI upitnik
   puni_token: 'Puni upitnik - token (admin)',   // v507: poveznica na puni upitnik nakon prihvata ponude
   puni_iskljucen: 'Puni upitnik - ne traži se (admin)',   // v507: Saša je isključio traženje punog upitnika
@@ -16321,6 +16322,7 @@ function izracunajOcekivanoZaglavljeUpiti_() {
   header.push('Puni upitnik - datum slanja (admin)');
   header.push('Puni upitnik - broj slanja (admin)');
   header.push('Puni upitnik - datum popunjenog (admin)');
+  header.push('Ručna ponuda (admin)');   // v518
   // (30.9.2026., ISPRAVAK ISTI DAN: stupac "Dokumenti uz pristupne podatke
   // (admin, JSON)" koji je ovdje kratko bio dodan uklonjen je zajedno s
   // ADMIN_ONLY_FIELDS.dokumenti_klijent_pristup gore — vidi napomenu ondje.
