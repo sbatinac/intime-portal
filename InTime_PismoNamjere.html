@@ -7722,6 +7722,8 @@
   (function(){
     try {
       var h = document.documentElement.classList;
+      // v514: ?kratki=1 BEZ ?otvori=upitnik — prvo se vidi pismo namjere, a „DA, ZAINTERESIRANI SMO” otvara KRATKI upitnik (linkovi za ručno slanje iz Outlooka)
+      if (!h.contains('izravni-mod') && /[?&]kratki=1(&|$)/.test(location.search) && !/[?&](ponuda|ispravak)=/.test(location.search)) { try { pismoKratkiUkljuci_(); } catch (eKp0) {} return; }
       if (!h.contains('izravni-mod')) { return; }
       var nas = { upitnik: 'Prodajni upitnik', odbijenica: 'Odgovor — trenutno nas ne zanima', gorivo: '⛽ Kretanje cijena goriva' };
       var sto = h.contains('izravni-upitnik') ? 'upitnik' : (h.contains('izravni-odbijenica') ? 'odbijenica' : 'gorivo');
