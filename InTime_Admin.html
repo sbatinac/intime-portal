@@ -3970,7 +3970,7 @@
     if (ZAPISI_U_TIJEKU_ === 0 && OSVJEZI_NAKON_ZAPISA_) { OSVJEZI_NAKON_ZAPISA_ = false; try { loadEntries(); } catch (eZg) { /* nije kritično */ } }
   }
   // ===== v403: TV PRIKAZ (InTime_Admin.html?tv=1) — samo pločice „Danas čeka tebe”, velike, sat, Battleships bodovi, osvježavanje svake 2 min =====
-  var PANTHER_VERZIJA_ = 'v515';
+  var PANTHER_VERZIJA_ = 'v516';
   (function(){ try{ var e=document.getElementById('prijava-ver'); if(e) e.textContent='ver. '+PANTHER_VERZIJA_.replace(/^v/,''); var z=document.querySelector('#pz-ver b'); if(z) z.textContent=PANTHER_VERZIJA_.replace(/^v/,''); }catch(_){} })();   // v471: verzija na slici prijave   // v433: broj verzije — Claude ga podiže pri svakoj isporuci (prikazuje se na TV-u i u adminu)
   try { document.addEventListener('DOMContentLoaded', function() { var v = document.getElementById('panther-ver'); if (v) { v.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } }); var v0_ = document.getElementById('panther-ver'); if (v0_) { v0_.textContent = '🐾 PANTHER ' + PANTHER_VERZIJA_; } } catch (eVer) {}
   var TV_MOD_ = /[?&]tv=1(&|$)/.test(location.search);
@@ -25822,7 +25822,7 @@
       '<div class="admin-fields-actions">' +
         '<span class="save-status"></span>' +
         '<button type="button" class="btn btn-small btn-export">Export podataka</button>' +
-        (prikaziPrebaciUKlijenteGumb ? '<button type="button" class="btn btn-klijent btn-prebaci-klijent">Prebaci u nove klijente</button>' : '') +
+        (prikaziPrebaciUKlijenteGumb ? '<button type="button" class="btn btn-klijent btn-prebaci-klijent">Prebaci u nove klijente</button><button type="button" class="btn btn-prebaci-klijent-odmah" title="Prebacuje u nove klijente ODMAH, bez provjere uvjeta (TM broj, OB podaci, mailovi…) — traži admin lozinku. Podatke možeš dopuniti kasnije na kartici klijenta." style="margin-left:8px;background:#fff;color:#b8860b;border:2px solid #b8860b;font-weight:800;">⚡ Prebaci ODMAH (bez uvjeta)</button>' : '') +
         '<button type="button" class="btn btn-small btn-prebaci' + (prebaciLabel === 'Prebaci u arhivu' ? ' btn-prebaci-arhiva' : '') + '"' + (jeArhiva(entry) ? ' style="display:none"' : '') + '>' + prebaciLabel + '</button>' +
         // "Vrati u ponude" — Sašin izričit zahtjev (23.9.2026.): "i sve se
         // takve ponude moraju moći vratiti u ponude" — dosad NIJE postojao
@@ -26736,6 +26736,34 @@
     // klijent naveo u upitniku). Ako nešto od toga nedostaje, klik na gumb
     // NE otvara dvostruku zaštitu/prebacivanje — samo javi (alert) što točno
     // nedostaje, isto kao što je Saša opisao ("kaže da to nije zadovoljeno").
+    // v516: „⚡ Prebaci ODMAH (bez uvjeta)” — zaobilazi sve uvjete (TM, OB, vrijeme prikupa, mailovi); samo popis što nedostaje + admin lozinka
+    var prebaciOdmahBtn_ = wrap.querySelector('.btn-prebaci-klijent-odmah');
+    if (prebaciOdmahBtn_) {
+      prebaciOdmahBtn_.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        var fali_ = [];
+        if (typeof prebaciUvjeti_ === 'function') { try { fali_ = prebaciUvjeti_().filter(function(x) { return !x.ok; }).map(function(x) { return x.naziv; }); } catch (eF_) { fali_ = []; } }
+        if (puniCeka_(entry)) { fali_.push('puni upitnik (popunjen je samo kratki)'); }
+        openAdminPasswordConfirmModal(
+          '⚡ Prebacivanje u nove klijente BEZ uvjeta',
+          'Klijent će ODMAH biti prebačen u karticu "Novi klijenti", bez provjere uvjeta.' + (fali_.length ? ' Još NIJE ispunjeno: ' + fali_.join(', ') + ' — to možeš dopuniti kasnije na kartici klijenta.' : ' Svi uvjeti su već ispunjeni.') + ' Za potvrdu unesite admin lozinku.',
+          function() {
+            var f_ = formatirajDatumOtvaranjaKlijenta_(new Date());
+            var dEl_ = wrap.querySelector('.af-datum'); if (dEl_) { dEl_.value = f_; }
+            statusEl.textContent = 'Prebacivanje među klijente…'; statusEl.classList.remove('error');
+            gasCall({ action: 'adminUpdateFields', token: adminToken, rowIndex: entry.rowIndex, fields: { datum_otvaranja: f_ } }).then(function(res) {
+              if (handleAuthError(res)) { return; }
+              if (res.status === 'ok') {
+                statusEl.textContent = '⚡ Prebačeno u nove klijente ' + f_ + ' (bez uvjeta' + (fali_.length ? '; dopuniti: ' + fali_.join(', ') : '') + '). ' + (res.driveNapomena || '');
+                if (res.driveNapomena && /^(Drive|Direktorij)/.test(res.driveNapomena)) { alert(res.driveNapomena); }
+                entry.fields['Datum otvaranja klijenta u sustavu (admin)'] = f_;
+                loadAll();
+              } else { statusEl.textContent = res.message || 'Greška pri prebacivanju.'; statusEl.classList.add('error'); }
+            }).catch(function() { statusEl.textContent = 'Greška u komunikaciji s poslužiteljem.'; statusEl.classList.add('error'); });
+          }
+        );
+      });
+    }
     if (prebaciKlijentBtn) {
       prebaciKlijentBtn.addEventListener('click', function(ev) {
         ev.stopPropagation();
